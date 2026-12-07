@@ -27,3 +27,10 @@
 .choice-group .calendar-select span { display: grid; gap: 2px; }
 .choice-group small { color: var(--ink-muted); font-size: 12px; }
 #next-issue-modal [hidden] { display: none !important; }
+
+/* Calendar tags (phase 2) */
+.calendar-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.calendar-badges .source-badge { padding: 1px 7px; border-radius: 999px; font-size: 11px; }
+.calendar-badges .muted-badge { color: var(--ink-muted); background: transparent; border-color: var(--line, #d9dfe5); }
+.calendar-university-toggle { margin: 2px 0 8px; font: 13px/1.4 var(--font-ui); }
+#calendar-university-count { color: var(--ink-muted); }

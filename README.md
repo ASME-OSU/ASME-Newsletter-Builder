@@ -156,3 +156,9 @@ By default the checked events replace the current event list. **Keep other curre
 Readiness separates **Must fix before sending** from suggestions. Blockers are: sample text from the first-run issue or a built-in layout, events or a featured event dated before the issue (or before today when no issue dates are set), fictional practice content, placeholder copy, a missing subject and an incorrect Brevo unsubscribe variable. Copy HTML still works with blockers, labelled **Copy anyway**, so officers can send themselves a test.
 
 When an issue has dates, the board message must be confirmed for that issue (edit it or choose **Still current**). Auto-fill picks ASME events only (Ohio State dates appear unticked), chooses a featured event or keeps a current one, and suggests a subject and inbox preview. **Tools → New issue…** replaces the separate New Issue and Start next issue commands. The phased v2 plan is in [docs/V2_PLAN.md](docs/V2_PLAN.md).
+
+## Calendar tags and RSVP links (v2 phase 2)
+
+Add `RSVP: https://…` (or `Register:`, `Sign up:`, `Tickets:`, `Apply:`, `Link:`) on its own line in a Google Calendar event description to give that event a button in the newsletter. Tags `#featured`, `#asme`, `#university` and `#skip-newsletter` steer Auto-fill. Ohio State dates are hidden in Calendar unless **Show Ohio State dates** is ticked. Events without an RSVP line import with no button. Details: [docs/calendar-conventions.md](docs/calendar-conventions.md).
+
+The hourly sync rewrites `calendar-events.json` only when events change or every six hours, so unchanged calendars no longer commit every hour. The builder warns that the calendar is overdue after eight hours.

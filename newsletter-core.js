@@ -78,14 +78,44 @@
     return null;
   }
 
+  var LINK_LABELS = { rsvp: "RSVP", register: "Register", registration: "Register", "sign up": "Sign up", signup: "Sign up", "sign-up": "Sign up", ticket: "Get tickets", tickets: "Get tickets", apply: "Apply", link: "Learn more" };
+  function decodeEntities(text) {
+    return text.replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+  }
+  function unwrapRedirect(url) {
+    try { var parsed = new URL(url); if (/(^|\.)google\.com$/i.test(parsed.hostname) && parsed.pathname === "/url" && parsed.searchParams.get("q")) return parsed.searchParams.get("q"); } catch (error) {}
+    return url;
+  }
+  // Officers mark Google Calendar events with "#asme", "#university", "#skip-newsletter" or "#featured",
+  // and give a button with a line such as "RSVP: https://...". Untouched descriptions pass through unchanged.
+  function parseEventDescription(value) {
+    var original = asString(value), text = original, tags = {}, link = "", linkLabel = "";
+    if (/<[a-z][^>]*>/i.test(text)) {
+      text = decodeEntities(text.replace(/<a\b[^>]*href=["']([^"']+)["'][^>]*>[\s\S]*?<\/a>/gi, function (_, href) { return decodeEntities(href); })
+        .replace(/<br\s*\/?>/gi, "\n").replace(/<\/(?:p|div|li)>/gi, "\n").replace(/<[^>]+>/g, ""));
+    }
+    var changed = text !== original;
+    text = text.replace(/(^|\s)#(asme|university|osu|skip-newsletter|featured)\b/gi, function (_, space, tag) { tags[tag.toLowerCase()] = true; changed = true; return space; });
+    var lines = text.split(/\r?\n/).filter(function (line) {
+      var match = !link && line.match(/^\s*(rsvp|registration|register|sign[ -]?up|signup|tickets?|apply|link)\s*[:\-–—]\s*(https?:\/\/\S+)\s*$/i);
+      if (!match) return true;
+      var url = safeUrl(unwrapRedirect(match[2]));
+      if (!url) return true;
+      link = url; linkLabel = LINK_LABELS[match[1].toLowerCase()] || "Learn more"; changed = true;
+      return false;
+    });
+    if (!changed) return { description: original, link: "", linkLabel: "", tags: tags };
+    return { description: lines.join("\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim(), link: link, linkLabel: linkLabel, tags: tags };
+  }
+
   var UNIVERSITY_PATTERN = /\b(?:classes|semester|second[- ]session|final exams?|exam week|commencement|graduation ceremony|(?:spring|fall|winter|thanksgiving) break|break begins|holiday|university closed|offices closed|no classes|registration|enrollment|withdraw(?:al)?|drop deadline|grades? due|reading day|last day (?:of|to)|first day of|labor day|memorial day|martin luther king|veterans day|juneteenth|independence day|presidents'? day|indigenous peoples'? day)\b/i;
   // Chapter events belong in the newsletter; university dates are context only.
   function eventCategory(raw) {
     var event = raw && typeof raw === "object" ? raw : {};
     if (event.category === "chapter" || event.category === "university") return event.category;
-    var description = asString(event.description);
-    if (/(^|\s)#asme\b/i.test(description)) return "chapter";
-    if (/(^|\s)#(?:university|osu|skip-newsletter)\b/i.test(description)) return "university";
+    var tags = parseEventDescription(event.description).tags;
+    if (tags.asme) return "chapter";
+    if (tags.university || tags.osu || tags["skip-newsletter"]) return "university";
     var title = asString(event.title);
     if (/^ASME\b/i.test(title)) return "chapter";
     return UNIVERSITY_PATTERN.test(title) ? "university" : "chapter";
@@ -247,20 +277,26 @@
     var start = new Date(raw.start);
     var end = raw.end ? new Date(raw.end) : null;
     if (!asString(raw.id) || Number.isNaN(start.getTime())) return null;
-    return {
+    var parsed = parseEventDescription(raw.description), link = safeUrl(raw.link) || parsed.link;
+    var event = {
       id: asString(raw.id),
       title: asString(raw.title, "Untitled Event"),
       start: start.toISOString(),
       end: end && !Number.isNaN(end.getTime()) ? end.toISOString() : "",
       allDay: Boolean(raw.allDay),
       location: asString(raw.location),
-      description: asString(raw.description),
+      description: parsed.description,
       url: safeUrl(raw.url),
+      link: link,
+      linkLabel: link ? asString(raw.linkLabel) || parsed.linkLabel || "Learn more" : "",
+      featured: Boolean(raw.featured || parsed.tags.featured),
       updated: asString(raw.updated),
       recurring: Boolean(raw.recurring),
       recurrenceId: asString(raw.recurrenceId),
       practice: isPracticeEvent(raw)
     };
+    event.category = eventCategory({ category: raw.category, title: event.title, description: raw.description });
+    return event;
   }
 
   function calendarYearKey(event, timeZone) {
@@ -302,7 +338,9 @@
   function calendarEventFingerprint(raw) {
     var event = sanitizeCalendarEvent(raw);
     if (!event) return "";
-    var content = JSON.stringify([event.title, event.start, event.end, event.allDay, event.location, event.description, event.url]);
+    var parts = [event.title, event.start, event.end, event.allDay, event.location, event.description, event.url];
+    if (event.link) parts.push(event.link, event.linkLabel);
+    var content = JSON.stringify(parts);
     var hash = 2166136261;
     for (var i = 0; i < content.length; i++) hash = Math.imul(hash ^ content.charCodeAt(i), 16777619);
     return "v1:" + content.length + ":" + (hash >>> 0).toString(16);
@@ -340,9 +378,10 @@
       showImg: false,
       imgUrl: "",
       imgAlt: "",
-      showLink: Boolean(event.url),
-      linkUrl: event.url,
-      linkText: "View Event",
+      // A specific RSVP link earns a button; the general calendar page is already a quick link.
+      showLink: Boolean(event.link || (event.url && !isGenericCalendarUrl(event.url))),
+      linkUrl: event.link || event.url,
+      linkText: event.link ? event.linkLabel : "View Event",
       sourceEventId: event.id,
       sourceUpdated: event.updated,
       sourceStart: event.start,
@@ -370,6 +409,7 @@
     knownLogoSize: knownLogoSize,
     inferEventType: inferEventType,
     eventCategory: eventCategory,
+    parseEventDescription: parseEventDescription,
     splitEventDate: splitEventDate,
     normalizeEvent: normalizeEvent,
     normalizeDateISO: normalizeDateISO,
