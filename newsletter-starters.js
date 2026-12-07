@@ -48,6 +48,11 @@
           "ql2-title":"Career Events","ql2-sub":"See upcoming professional opportunities.","ql2-btn":"View Calendar","ql2-url":"https://org.osu.edu/asme/calendar/",
           "ql3-title":"Contact Us","ql3-sub":"Talk with the ASME leadership team.","ql3-btn":"Get in Touch","ql3-url":"https://org.osu.edu/asme/contact/"
         },
+        sections:[{id:"featured"},{id:"spotlight-1"},{id:"events"},{id:"opportunities-1"},{id:"announce"},{id:"links"}],
+        blocks:{
+          "spotlight-1":{kind:"sponsor",name:"Your sponsor’s name",role:"Sponsor level or what they do",text:"Tell members who this sponsor is, what engineers do there, and how students can connect with them this semester.",imgUrl:"",imgAlt:"",btnText:"Learn more",btnUrl:"https://org.osu.edu/asme/sponsor-asme/"},
+          "opportunities-1":{heading:"Opportunities from our partners",items:[{title:"Summer internship in mechanical design",org:"Sponsor company",deadline:"Jan 15",url:"https://org.osu.edu/asme/"}]}
+        },
         events:[
           {date:"MAY 30",title:"Resume Review Night",time:"5:30 PM",location:"Hitchcock 131",description:"Bring a printed or digital resume for feedback from peers, officers, and industry guests.",accent:"blue",showImg:false,imgUrl:"",imgAlt:""},
           {date:"JUN 6",title:"Industry Q&A Panel",time:"6:00 PM",location:"Scott Lab E100",description:"Ask engineers about internships, full-time roles, research experience, and what to expect after graduation.",accent:"red",showImg:false,imgUrl:"",imgAlt:""}
@@ -171,17 +176,20 @@
     return String(value==null?"":value).toLowerCase().replace(/[\u2018\u2019\u201c\u201d"'`]/g,"").replace(/[^a-z0-9]+/g," ").trim();
   }
   var catalogue=null;
+  var BLOCK_TEXT_KEYS={spotlight:["text","role"],opportunities:[],recap:["caption","heading"]};
   function buildCatalogue(){
-    var fieldText=new Set(),eventText=new Set();
+    var fieldText=new Set(),eventText=new Set(),blockText=new Set();
+    function addBlock(type,block){(BLOCK_TEXT_KEYS[type]||[]).forEach(function(key){var value=normalize(block[key]);if(value.length>=MIN_LENGTH)blockText.add(value);});(block.items||[]).forEach(function(item){var value=normalize(item.title);if(value.length>=MIN_LENGTH)blockText.add(value);});}
     function addField(id,value){if(CHECKED_FIELDS[id]){var key=normalize(value);if(key.length>=MIN_LENGTH)fieldText.add(key);}}
     function addEvent(event){[event.title,event.description].forEach(function(value){var key=normalize(value);if(key.length>=MIN_LENGTH)eventText.add(key);});}
     [FIRST_RUN].concat(Object.keys(LAYOUTS).map(function(key){return LAYOUTS[key];})).forEach(function(source){
       Object.keys(source.fields||{}).forEach(function(id){addField(id,source.fields[id]);});
       (source.events||[]).forEach(addEvent);
+      Object.keys(source.blocks||{}).forEach(function(id){addBlock(id.replace(/-\d+$/,""),source.blocks[id]);});
     });
     // Event presets are starter copy too.
     ["Brief description of the event.","Hands-on workshop. Bring your laptop. Open to all skill levels.","Come hang out with fellow ASME members. Food and fun provided!"].forEach(function(text){eventText.add(normalize(text));});
-    return {fieldText:fieldText,eventText:eventText};
+    return {fieldText:fieldText,eventText:eventText,blockText:blockText};
   }
   function starterFindings(state){
     if(!catalogue)catalogue=buildCatalogue();
@@ -196,6 +204,13 @@
       if(event.sourceEventId)return;
       var key=["title","description"].find(function(name){return catalogue.eventText.has(normalize(event[name]));});
       if(key)findings.push({section:"events",field:"event-"+event.id+"-"+key,eventId:event.id});
+    });
+    ((state&&state.sections)||[]).forEach(function(section){
+      var block=state.blocks&&state.blocks[section.id];if(!section.enabled||!block)return;
+      var label=section.type==="spotlight"?"Spotlight":section.type==="opportunities"?"Opportunities":"Photo recap";
+      var keys=(BLOCK_TEXT_KEYS[section.type]||[]).filter(function(key){return catalogue.blockText.has(normalize(block[key]));});
+      (block.items||[]).forEach(function(item,index){if(catalogue.blockText.has(normalize(item.title)))keys.push("item"+index+"-title");});
+      if(keys.length)findings.push({section:"sections",field:"block-"+section.id+"-"+keys[0],eventId:null,blockId:section.id,label:label});
     });
     return findings;
   }

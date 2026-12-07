@@ -51,15 +51,23 @@
 .step-status[data-state='blocked'] { color: var(--danger-ink); background: var(--danger-bg); }
 .step-setup .step-btn { width: 44px; padding: 6px; }
 .step-setup .step-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-#editor .section-navigation .tabs.single-section { display: none; }
-#editor .section-navigation .tabs { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+@media (min-width: 1200px) { #editor .tabs.single-section { display: none; } }
 .tab-btn[hidden] { display: none !important; }
 @media (max-width: 1199px) { .step-nav { max-width: 800px; margin: 0 auto 10px; } }
-@media (max-width: 420px) {
+/* Size the step bar to the sidebar, not the window: the sidebar can be dragged narrow on desktop. */
+#editor { container: editor / inline-size; }
+@container editor (max-width: 440px) {
   .step-nav ol { gap: 4px; }
-  .step-btn { flex-direction: column; gap: 2px; padding: 4px 2px; font-size: 12px; }
+  .step-btn { padding: 4px 2px; font-size: 12px; }
   .step-num { display: none; }
-  .step-status { position: absolute; top: -6px; right: -4px; }
+  .step-status { position: absolute; top: -7px; right: -5px; }
+  .step-setup .step-btn { width: 40px; }
+  #editor .tab-btn { padding-left: 10px; padding-right: 10px; }
+  .section-row-head { flex-wrap: wrap; }
+  .section-row-controls { margin-left: auto; }
+}
+@media (max-width: 420px) {
+  .step-btn { flex-direction: column; gap: 2px; }
 }
 
 /* Event cards: style controls tucked away */
@@ -93,3 +101,25 @@
   #tools-menu > summary, #export-menu > summary { width: 52px; }
   #tools-menu > summary svg + .toolbar-label, #tools-menu > summary .toolbar-label { order: 2; }
 }
+
+/* Phase 4 — Sections */
+.section-list { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; }
+.section-row { padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.section-row.is-off .section-row-name { color: var(--ink-muted); text-decoration: line-through; text-decoration-thickness: 1px; }
+.section-row-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.section-row-name { font: 600 14px/1.35 var(--font-ui); color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
+.section-row-controls { display: flex; align-items: center; gap: 6px; flex: none; }
+.section-row-controls .event-icon-btn { min-width: 36px; font-size: 15px; }
+.section-always { font: 12px var(--font-ui); color: var(--ink-muted); padding: 0 6px; }
+.section-edit-link { margin-top: 4px; padding: 4px 0; border: 0; background: none; color: var(--accent-text); font: 600 12px var(--font-ui); text-decoration: underline; cursor: pointer; }
+.block-editor { margin-top: 8px; }
+.block-editor > summary { cursor: pointer; min-height: 36px; display: flex; align-items: center; font: 600 13px var(--font-ui); color: var(--accent-text); }
+.block-editor-body { padding-top: 8px; }
+.block-editor-body > .btn-danger { margin-top: 6px; }
+.opportunity-list { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 10px; }
+.opportunity-item { padding: 10px; border: 1px dashed var(--border); border-radius: 8px; }
+.opportunity-item .row { margin-bottom: 6px; }
+.add-section-options { display: grid; gap: 8px; }
+.add-section-options .btn { display: grid; justify-items: start; gap: 2px; text-align: left; padding: 10px 12px; min-height: 44px; }
+.add-section-options .btn span { font-weight: 400; color: var(--ink-muted); }
+.add-section-card .field-hint:empty { display: none; }

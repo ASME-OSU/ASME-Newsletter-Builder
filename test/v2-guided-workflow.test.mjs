@@ -15,7 +15,7 @@ test('four steps plus Setup group the existing sections; Write is the starting s
  const {w,d}=await setup();try{
   assert.deepEqual([...d.querySelectorAll('.step-btn')].map(b=>b.dataset.step),['plan','write','review','send','setup']);
   assert.equal(d.querySelector('.step-btn[aria-current="step"]').dataset.step,'write');
-  assert.deepEqual(visibleTabs(d),['tab-featured','tab-events','tab-announce','tab-links']);
+  assert.deepEqual(visibleTabs(d),['tab-featured','tab-events','tab-announce','tab-links','tab-sections']);
   w.switchStep('plan');assert.deepEqual(visibleTabs(d),['tab-calendar','tab-issue']);
   assert.equal(d.getElementById('tab-calendar').classList.contains('active'),true);
   w.switchTabByName('issue');w.switchStep('write');w.switchStep('plan');

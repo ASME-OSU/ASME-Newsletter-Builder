@@ -1,7 +1,7 @@
 (function (global) {
   "use strict";
 
-  var SCHEMA_VERSION = 4;
+  var SCHEMA_VERSION = 5;
   var DRAFT_KIND = "asme-newsletter-draft";
   var CHAPTER_MAILING_ADDRESS = "American Society of Mechanical Engineers\n@ The Ohio State University\nScott Laboratory, Office N147\n201 W 19th Ave\nColumbus, OH 43210";
   function upgradeMailingAddress(value){var address=asString(value);return address.trim()==="American Society of Mechanical Engineers · Columbus, OH 43210"?CHAPTER_MAILING_ADDRESS:address;}
@@ -218,6 +218,42 @@
     }, {});
   }
 
+  /* ── Sections (schema v5) ── The email body is an ordered list of sections. The four
+     built-in sections keep their show* flags as the source of truth for on/off; added
+     blocks (spotlight, opportunities, photo recap) store their content in state.blocks. */
+  var BUILT_IN_SECTIONS = ["featured", "events", "announce", "links"];
+  var BLOCK_TYPES = ["spotlight", "opportunities", "recap"];
+  var MAX_BLOCKS = 6, MAX_OPPORTUNITIES = 6, SPOTLIGHT_KINDS = ["sponsor", "officer", "member"];
+  function sanitizeBlock(type, raw) {
+    raw = raw && typeof raw === "object" ? raw : {};
+    function s(key) { return asString(raw[key]); }
+    if (type === "spotlight") return { kind: SPOTLIGHT_KINDS.indexOf(raw.kind) >= 0 ? raw.kind : "sponsor", name: s("name"), role: s("role"), imgUrl: s("imgUrl"), imgAlt: s("imgAlt"), text: s("text"), btnText: s("btnText"), btnUrl: s("btnUrl") };
+    if (type === "opportunities") return { heading: raw.heading === undefined ? "Opportunities" : s("heading"), items: (Array.isArray(raw.items) ? raw.items : []).slice(0, MAX_OPPORTUNITIES).map(function (item) { item = item && typeof item === "object" ? item : {}; return { title: asString(item.title), org: asString(item.org), deadline: asString(item.deadline), url: asString(item.url) }; }) };
+    return { heading: s("heading"), imgUrl: s("imgUrl"), imgAlt: s("imgAlt"), caption: s("caption"), linkText: s("linkText"), linkUrl: s("linkUrl") };
+  }
+  function blockType(id) { var match = /^(spotlight|opportunities|recap)-\d{1,9}$/.exec(asString(id)); return match ? match[1] : ""; }
+  function sanitizeSections(raw, flags) {
+    var list = Array.isArray(raw.sections) ? raw.sections : [], rawBlocks = raw.blocks && typeof raw.blocks === "object" ? raw.blocks : {};
+    var seen = {}, sections = [], blocks = {}, added = 0;
+    list.forEach(function (entry) {
+      var id = asString(entry && entry.id), type = BUILT_IN_SECTIONS.indexOf(id) >= 0 ? id : blockType(id);
+      if (!type || seen[id]) return;
+      if (type === id) { seen[id] = true; sections.push({ id: id, type: type, enabled: true }); return; }
+      if (added >= MAX_BLOCKS) return;
+      seen[id] = true; added++;
+      sections.push({ id: id, type: type, enabled: entry.enabled !== false });
+      blocks[id] = sanitizeBlock(type, rawBlocks[id]);
+    });
+    BUILT_IN_SECTIONS.forEach(function (id) { if (!seen[id]) sections.push({ id: id, type: id, enabled: true }); });
+    sections.forEach(function (section) { if (Object.prototype.hasOwnProperty.call(flags, section.id)) section.enabled = flags[section.id]; });
+    return { sections: sections, blocks: blocks };
+  }
+  function nextBlockId(sections, type) {
+    var max = 0;
+    (sections || []).forEach(function (section) { var match = /-(\d+)$/.exec(section.id); if (blockType(section.id) === type && match) max = Math.max(max, Number(match[1])); });
+    return type + "-" + (max + 1);
+  }
+
   function sanitizeState(raw) {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("Draft state must be an object.");
     var rawEvents = Array.isArray(raw.events) ? raw.events : [];
@@ -238,9 +274,13 @@
       used.add(id);
       return normalizeEvent(Object.assign({}, event, { id: id }), id);
     });
+    var flags = { featured: raw.showFeatured !== false, events: true, announce: raw.showAnnounce !== false, links: raw.showLinks !== false };
+    var layout = sanitizeSections(raw, flags);
     return {
       schemaVersion: SCHEMA_VERSION,
       events: events,
+      sections: layout.sections,
+      blocks: layout.blocks,
       showFeatured: raw.showFeatured !== false,
       featuredPractice: Boolean(raw.featuredPractice),
       showAnnounce: raw.showAnnounce !== false,
@@ -391,6 +431,13 @@
 
   global.NewsletterCore = {
     SCHEMA_VERSION: SCHEMA_VERSION,
+    BUILT_IN_SECTIONS: BUILT_IN_SECTIONS.slice(),
+    BLOCK_TYPES: BLOCK_TYPES.slice(),
+    MAX_BLOCKS: MAX_BLOCKS,
+    MAX_OPPORTUNITIES: MAX_OPPORTUNITIES,
+    sanitizeBlock: sanitizeBlock,
+    blockType: blockType,
+    nextBlockId: nextBlockId,
     DRAFT_KIND: DRAFT_KIND,
     CHAPTER_MAILING_ADDRESS: CHAPTER_MAILING_ADDRESS,
     upgradeMailingAddress: upgradeMailingAddress,

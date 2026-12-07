@@ -76,15 +76,46 @@
       var ready = Boolean(field("ql" + n + "-title") && safeUrl(field("ql" + n + "-url")));
       add(ready, "Quick link " + n + " " + (ready ? "looks ready" : "is incomplete"), ready ? "" : "Add a title and valid URL, or turn Quick Links off.", "links", field("ql" + n + "-title") ? "ql" + n + "-url" : "ql" + n + "-title");
     });
+    var blocks = state.blocks || {};
+    (Array.isArray(state.sections) ? state.sections : []).forEach(function (section) {
+      var block = blocks[section.id];
+      if (!section.enabled || !block) return;
+      function id(key) { return "block-" + section.id + "-" + key; }
+      var name = section.type === "spotlight" ? "Spotlight" : section.type === "opportunities" ? "Opportunities" : "Photo recap";
+      function image(urlKey, altKey, required) {
+        var url = text(block[urlKey]);
+        if (!url) { if (required) add(false, name + " needs a photo", "Add an https:// image URL or remove the section.", "sections", id(urlKey)); return; }
+        if (!safeUrl(url)) add(false, name + " image URL is invalid", "Use an https:// image URL.", "sections", id(urlKey));
+        else if (!text(block[altKey])) add(false, name + " image needs a description", "Describe the image for people who can't see it.", "sections", id(altKey));
+      }
+      function button(labelKey, urlKey) {
+        if ((text(block[labelKey]) || text(block[urlKey])) && !(text(block[labelKey]) && safeUrl(block[urlKey]))) add(false, name + " button is incomplete", "Add both button text and an http:// or https:// link, or clear both.", "sections", id(text(block[labelKey]) ? urlKey : labelKey));
+      }
+      if (section.type === "spotlight") {
+        if (!text(block.name) || !text(block.text)) add(false, "Spotlight is missing " + (!text(block.name) ? "a name" : "its text"), "Complete the spotlight or turn it off in Sections.", "sections", id(!text(block.name) ? "name" : "text"));
+        image("imgUrl", "imgAlt", false); button("btnText", "btnUrl");
+      } else if (section.type === "opportunities") {
+        var listed = block.items.filter(function (item) { return text(item.title); });
+        if (!listed.length) add(false, "Opportunities list is empty", "Add at least one item or turn the section off in Sections.", "sections", id("item0-title"));
+        block.items.forEach(function (item, index) {
+          if (!text(item.title)) return;
+          if (!safeUrl(item.url)) add(false, "Opportunity " + (index + 1) + " needs a valid link", "Use an http:// or https:// link so members can apply.", "sections", id("item" + index + "-url"));
+        });
+      } else {
+        image("imgUrl", "imgAlt", true);
+        if (!text(block.caption)) add(false, "Photo recap needs a caption", "Say what happened, or turn the section off in Sections.", "sections", id("caption"));
+        button("linkText", "linkUrl");
+      }
+    });
     add(field("s-unsub") === "{{ unsubscribe }}", field("s-unsub") === "{{ unsubscribe }}" ? "Brevo unsubscribe variable is correct" : "Brevo unsubscribe variable is incorrect", "Use exactly {{ unsubscribe }}.", "settings", "s-unsub", null, "blocker");
     var starters = context.starterFindings || (global.NewsletterStarters && global.NewsletterStarters.starterFindings);
     if (starters) {
       var seen = {};
       starters(state).forEach(function (finding) {
-        var key = finding.eventId == null ? finding.section : "event-" + finding.eventId;
+        var key = finding.blockId ? "block-" + finding.blockId : finding.eventId == null ? finding.section : "event-" + finding.eventId;
         if (seen[key]) return; seen[key] = true;
-        var name = finding.section === "featured" ? "Featured event" : finding.section === "announce" ? "Announcement" : "Event " + (events.findIndex(function (event) { return event.id === finding.eventId; }) + 1);
-        add(false, name + " still has sample text", "Replace the example copy with this issue’s content" + (finding.section === "events" ? " or remove the event." : " or turn the section off."), finding.section, finding.field, finding.eventId, "blocker");
+        var name = finding.label || (finding.section === "featured" ? "Featured event" : finding.section === "announce" ? "Announcement" : "Event " + (events.findIndex(function (event) { return event.id === finding.eventId; }) + 1));
+        add(false, name + " still has sample text", "Replace the example copy with this issue’s content" + (finding.section === "events" ? " or remove the event." : finding.section === "sections" ? " or remove the section." : " or turn the section off."), finding.section, finding.field, finding.eventId, "blocker");
       });
     }
     var addressReady = /\d+\s+.+,\s*.+\b\d{5}(?:-\d{4})?\b/.test(field("footer-addr").replace(/\s+/g," "));
