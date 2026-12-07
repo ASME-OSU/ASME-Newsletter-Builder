@@ -11,7 +11,7 @@ A static newsletter builder for creating ASME at Ohio State campaigns and copyin
 The sidebar follows four steps. Each step badge shows how many items still need attention.
 
 1. **Plan**: run **Auto-fill issue** or pick events in **Calendar**, then set the issue dates, subject and inbox preview in **Subject & dates**.
-2. **Write**: edit Featured, Events, Announcement and Quick links. Event type, accent color and image sit under **Style & image** on each event card.
+2. **Write**: edit Featured, Events, Announcement and Quick links. **Sections** sets the email's order and adds a Spotlight, Opportunities list or Photo recap. Event type, accent color and image sit under **Style & image** on each event card.
 3. **Review**: work through **Must fix before sending**, run **Check links**, and look at the phone and dark previews.
 4. **Send**: copy the subject, the inbox preview and then the HTML into a new Brevo campaign (**Design → Code your own**), and send yourself a test. Nothing is sent from the builder.
 
@@ -167,3 +167,13 @@ The hourly sync rewrites `calendar-events.json` only when events change or every
 ## Guided steps (v2 phase 3)
 
 Plan → Write → Review → Send replaces the eight equal tabs; the existing section panels are regrouped, so Fix buttons and saved focus still land on the right field. Subject, inbox preview and issue dates moved from Settings to **Plan → Subject & dates**. On phones the header buttons show short labels and the section picker is grouped by step.
+
+## Flexible sections (v2 phase 4)
+
+Drafts are schema v5: `state.sections` is the ordered list of `{id, type, enabled}` and `state.blocks` holds added sections' content. Older drafts and JSON exports migrate to the default order (Featured, Events, Board message, Quick links). In **Write → Sections**, officers reorder sections, turn them on or off, and add up to six:
+
+- **Spotlight**: a sponsor, officer or member, with name, role, text, optional photo or logo, and button.
+- **Opportunities**: up to six items with title, organization, deadline and link.
+- **Photo recap**: one photo with a description, caption and optional button.
+
+The email, preview, chat digest, link checker, image checks, readiness and sample-text detection all cover added sections. Past opportunity deadlines are flagged. **New issue → Continue** keeps the order and opportunities but turns spotlights and recaps off. The Sponsor Spotlight layout uses a real Spotlight and an Opportunities list.

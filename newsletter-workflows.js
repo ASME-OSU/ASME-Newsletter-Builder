@@ -40,6 +40,14 @@
       else if(featured<reference)add('Featured event date has passed','It was on '+featured+'. '+'Choose a current highlight or turn Featured off.','featured','feat-title',null,'blocker');
       else if(through&&validRange&&featured>through)add('Featured event is after this issue’s dates','Confirm it belongs in this issue.','featured','feat-dateISO');
     }
+    var blocks=state.blocks||{};
+    (state.sections||[]).forEach(function(section){
+      var block=blocks[section.id];if(section.type!=='opportunities'||!section.enabled||!block)return;
+      block.items.forEach(function(item,index){
+        var due=inferDate(item.deadline,reference);
+        if(String(item.title||'').trim()&&due&&due<reference)add('Opportunity '+(index+1)+' deadline has passed','“'+item.title+'” was due '+due+'. Remove it or update the deadline.','sections','block-'+section.id+'-item'+index+'-deadline');
+      });
+    });
     var issueKey=from||send;
     if(state.showAnnounce&&issueKey&&day(f['ann-confirmed-for'])!==issueKey)add('Confirm the board message is still current','Edit it, or choose Still current in Announcement. Messages carry over between issues.','announce','ann-quote');
     return checks;
@@ -87,20 +95,30 @@
     f['issue-bar-text']='Biweekly Newsletter · '+new Date(send+'T12:00:00Z').toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:'UTC'});
     ['feat-title','feat-date','feat-dateISO','feat-location','feat-desc','feat-img-url','feat-img-alt','feat-btn-url'].forEach(function(key){f[key]='';});
     next.showFeatured=false;next.showFeatImg=false;next.featuredPractice=false;next.showAnnounce=false;
+    // Spotlights and photo recaps belong to one issue; opportunities often run longer.
+    next.sections.forEach(function(section){if(section.type==='spotlight'||section.type==='recap')section.enabled=false;});
     return next;
   }
   function digest(state){
+    state=Core.sanitizeState(state);
     var f=state.fields||{},lines=[],safe=Core.safeUrl;
     if((state.events||[]).some(Core.isPracticeEvent)||state.featuredPractice)lines.push('PRACTICE CONTENT — DO NOT SEND','');
     lines.push(f['s-subject']||f['issue-bar-text']||'ASME update','');
     function eventLines(title,date,time,location,description,url){return[title,[date,time].filter(Boolean).join(' · '),location,description,safe(url)].filter(Boolean).join('\n');}
-    if(state.showFeatured&&f['feat-title'])lines.push(eventLines(f['feat-title'],f['feat-date'],'',f['feat-location'],f['feat-desc'],state.showFeatButton?f['feat-btn-url']:''),'');
-    (state.events||[]).forEach(function(e){
-      var same=state.showFeatured&&e.title.trim().toLowerCase()===String(f['feat-title']||'').trim().toLowerCase()&&((day(e.dateISO)&&day(e.dateISO)===day(f['feat-dateISO']))||e.date===f['feat-date']);
-      if(!same)lines.push(eventLines(e.title,e.date,e.time,e.location,e.description,e.showLink?e.linkUrl:''),'');
-    });
-    if(state.showAnnounce&&f['ann-quote'])lines.push(f['ann-title']||'Update',f['ann-quote'],'');
-    if(state.showLinks)[1,2,3].forEach(function(n){var url=safe(f['ql'+n+'-url']);if(url&&f['ql'+n+'-title'])lines.push(f['ql'+n+'-title']+': '+url);});
+    function trim(value){return String(value||'').trim();}
+    var parts={
+      featured:function(){if(state.showFeatured&&f['feat-title'])lines.push(eventLines(f['feat-title'],f['feat-date'],'',f['feat-location'],f['feat-desc'],state.showFeatButton?f['feat-btn-url']:''),'');},
+      events:function(){(state.events||[]).forEach(function(e){
+        var same=state.showFeatured&&e.title.trim().toLowerCase()===String(f['feat-title']||'').trim().toLowerCase()&&((day(e.dateISO)&&day(e.dateISO)===day(f['feat-dateISO']))||e.date===f['feat-date']);
+        if(!same)lines.push(eventLines(e.title,e.date,e.time,e.location,e.description,e.showLink?e.linkUrl:''),'');
+      });},
+      announce:function(){if(state.showAnnounce&&f['ann-quote'])lines.push(f['ann-title']||'Update',f['ann-quote'],'');},
+      links:function(){var added=false;if(state.showLinks)[1,2,3].forEach(function(n){var url=safe(f['ql'+n+'-url']);if(url&&f['ql'+n+'-title']){lines.push(f['ql'+n+'-title']+': '+url);added=true;}});if(added)lines.push('');},
+      spotlight:function(b){if(!trim(b.name))return;lines.push([trim(b.name)+(trim(b.role)?' — '+trim(b.role):''),trim(b.text),trim(b.btnText)?safe(b.btnUrl):''].filter(Boolean).join('\n'),'');},
+      opportunities:function(b){var items=b.items.filter(function(item){return trim(item.title);});if(!items.length)return;lines.push(trim(b.heading)||'Opportunities');items.forEach(function(item){var meta=[trim(item.org),trim(item.deadline)?'due '+trim(item.deadline):''].filter(Boolean).join(', ');lines.push('• '+trim(item.title)+(meta?' ('+meta+')':'')+(safe(item.url)?': '+safe(item.url):''));});lines.push('');},
+      recap:function(b){var body=[trim(b.heading),trim(b.caption),trim(b.linkText)?safe(b.linkUrl):''].filter(Boolean);if(body.length)lines.push(body.join('\n'),'');}
+    };
+    state.sections.forEach(function(section){if(Core.BUILT_IN_SECTIONS.indexOf(section.id)>=0)parts[section.id]();else if(section.enabled&&state.blocks[section.id])parts[section.type](state.blocks[section.id]);});
     return lines.join('\n').trim();
   }
   // This compact fingerprint is for local copy-status feedback, not security.

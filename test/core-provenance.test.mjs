@@ -11,13 +11,13 @@ function calendarEvent(overrides = {}) {
   return { id: 'chapter-meeting', title: 'GBM', start: '2027-01-01T01:00:00.000Z', ...overrides };
 }
 
-test('schema v4 preserves practice provenance and canonical dates through export and legacy migration', () => {
+test('schema v5 still preserves practice provenance and canonical dates through export and legacy migration', () => {
   const legacy = Core.readDraftDocument({ kind: Core.DRAFT_KIND, version: 3, state: {
     events: [{ id: 100, title: 'Edited practice copy', sourceEventId: 'fictional-fall-2027-2028', practice: false }],
     fields: {}
   } });
-  assert.equal(Core.SCHEMA_VERSION, 4);
-  assert.equal(legacy.schemaVersion, 4);
+  assert.equal(Core.SCHEMA_VERSION, 5);
+  assert.equal(legacy.schemaVersion, 5);
   assert.equal(legacy.events[0].practice, true, 'a legacy source cannot clear practice provenance');
   assert.equal(legacy.featuredPractice, false);
   assert.equal(legacy.events[0].dateISO, '');
@@ -26,11 +26,11 @@ test('schema v4 preserves practice provenance and canonical dates through export
   legacy.featuredPractice = true;
   const exported = Core.createDraftDocument(legacy);
   const restored = Core.readDraftDocument(JSON.stringify(exported));
-  assert.equal(exported.version, 4);
+  assert.equal(exported.version, 5);
   assert.equal(restored.events[0].dateISO, '2027-09-15');
   assert.equal(restored.events[0].practice, true);
   assert.equal(restored.featuredPractice, true);
-  assert.throws(() => Core.readDraftDocument({ kind: Core.DRAFT_KIND, version: 5, state: {} }), /newer version/);
+  assert.throws(() => Core.readDraftDocument({ kind: Core.DRAFT_KIND, version: 6, state: {} }), /newer version/);
 });
 
 test('detaching and duplicating a practice event preserve provenance without modifying the original', () => {

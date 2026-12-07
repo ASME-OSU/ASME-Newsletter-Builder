@@ -46,7 +46,7 @@ document.addEventListener("click",function(event){
 function collectState(){
   return{
     schemaVersion:Core.SCHEMA_VERSION,
-    events:events,showFeatured:showFeatured,showAnnounce:showAnnounce,
+    events:events,sections:sections||Core.BUILT_IN_SECTIONS.map(function(id){return{id:id,type:id,enabled:id==="featured"?showFeatured:id==="announce"?showAnnounce:id==="links"?showLinks:true};}),blocks:blocks,showFeatured:showFeatured,showAnnounce:showAnnounce,
     showLinks:showLinks,showFeatImg:showFeatImg,showFeatButton:showFeatButton,activeTheme:activeTheme,
     featuredPractice:featuredPractice,
     fields:Core.FIELD_IDS.reduce(function(fields,id){fields[id]=id==="email-width"?getEmailWidth():g(id);return fields;},{})
@@ -58,6 +58,7 @@ function applyState(state){
   var clean=Core.sanitizeState(state);
   featuredPractice=clean.featuredPractice;
   events=clean.events; nextId=Core.nextEventId(events,100);
+  sections=clean.sections; blocks=clean.blocks;
   showFeatured=clean.showFeatured; showAnnounce=clean.showAnnounce; showLinks=clean.showLinks;
   showFeatImg=clean.showFeatImg; showFeatButton=clean.showFeatButton; activeTheme=clean.activeTheme;
   if(clean.fields) Object.keys(clean.fields).forEach(function(k){
@@ -75,7 +76,7 @@ function applyState(state){
   var fb=document.getElementById("toggle-feat-btn");
   if(fb){fb.textContent=showFeatButton?"On":"Off";fb.className="btn btn-toggle "+(showFeatButton?"on":"off");fb.setAttribute("aria-pressed",String(showFeatButton));}
   document.getElementById("feat-img-fields").style.display=showFeatImg?"block":"none";
-  buildThemeChips(); renderEventList(); renderCalendarList(); render();
+  buildThemeChips(); renderEventList(); renderCalendarList(); renderSectionList(); render();
 }
 
 function restoreDraft(){

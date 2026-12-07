@@ -1,6 +1,6 @@
 var Core=window.NewsletterCore;
 var featuredPractice=false;
-var nextId=100,showFeatured=true,showAnnounce=true,showLinks=true,showFeatImg=false,showFeatButton=true,activeTheme="light";
+var sections=null,blocks={},nextId=100,showFeatured=true,showAnnounce=true,showLinks=true,showFeatImg=false,showFeatButton=true,activeTheme="light";
 var calendarEvents=[],calendarAllEvents=[],calendarCurrentFeed=null,calendarChapterFeed=null,calendarLoadNotice="",calendarLoadPending=false,calendarPreviewYear="",calendarIsFictional=false,calendarLoadGeneration=0,calendarTimeZone="America/New_York",calendarSourceUrl="",calendarFeedLoaded=false;
 var calendarSelected=new Set();
 var sidebarLayout=null;
@@ -256,7 +256,7 @@ function toggleSection(which){
   var on=(which==="featured"?showFeatured:which==="announce"?showAnnounce:showLinks);
   var btn=document.getElementById(info[1]);
   btn.textContent=on?"On":"Off"; btn.className="btn btn-toggle "+(on?"on":"off");btn.setAttribute("aria-pressed",String(on));
-  render();
+  renderSectionList();render();
 }
 
 function toggleFeatImg(){
@@ -458,6 +458,115 @@ function renderEventList(){
   if(focusId){var replacement=document.getElementById(focusId);if(!replacement){var eventId=focusId.match(/^event-(\d+)-/);if(eventId)replacement=document.getElementById('event-'+eventId[1]+'-summary');}if(replacement){var card=replacement.closest('.event-editor');for(var openEl=replacement.parentElement;openEl;openEl=openEl.parentElement)if(openEl.tagName==='DETAILS')openEl.open=true;if(replacement.disabled&&card)replacement=card.querySelector('summary');replacement.focus({preventScroll:true});if(selection&&typeof replacement.setSelectionRange==='function')replacement.setSelectionRange(selection[0],selection[1]);}}
 }
 var eventStyleOpen={};
+/* ── SECTIONS ── order of the email body, plus spotlight / opportunities / photo recap blocks. */
+var BLOCK_NAMES={spotlight:"Spotlight",opportunities:"Opportunities",recap:"Photo recap"};
+var BUILT_IN_NAMES={featured:"Featured event",events:"Upcoming events",announce:"Board message",links:"Quick links"};
+var blockExpansion={};
+function currentSections(){return sections||collectState().sections;}
+function enabledBlocks(){return currentSections().filter(function(section){return section.enabled&&blocks[section.id]&&Core.BLOCK_TYPES.indexOf(section.type)>=0;}).map(function(section){return{section:section,block:blocks[section.id]};});}
+function blockLabel(section,block){
+  var base=section.type==="spotlight"?({sponsor:"Sponsor",officer:"Officer",member:"Member"}[block&&block.kind]||"Sponsor")+" spotlight":BLOCK_NAMES[section.type];
+  var detail=block&&(section.type==="spotlight"?block.name:block.heading);
+  return base+(detail&&String(detail).trim()&&String(detail).trim()!==base?" · "+String(detail).trim():"");
+}
+function builtInEnabled(id){return id==="featured"?showFeatured:id==="announce"?showAnnounce:id==="links"?showLinks:true;}
+function blockField(id,key,label,value,options){
+  options=options||{};var inputId="block-"+id+"-"+key;
+  var control=options.multiline?'<textarea id="'+inputId+'" oninput="updateBlock(\''+id+'\',\''+key+'\',this.value)">'+escHtml(value)+'</textarea>':
+    '<input id="'+inputId+'" value="'+escHtml(value)+'"'+(options.placeholder?' placeholder="'+escHtml(options.placeholder)+'"':'')+(options.type?' type="'+options.type+'"':'')+' oninput="updateBlock(\''+id+'\',\''+key+'\',this.value)"/>';
+  return '<div class="field"><label for="'+inputId+'">'+escHtml(label)+'</label>'+control+(options.hint?'<small>'+escHtml(options.hint)+'</small>':'')+'</div>';
+}
+function blockEditorHTML(section,block){
+  var id=section.id;
+  if(section.type==="spotlight")return '<div class="field"><label for="block-'+id+'-kind">Spotlight on</label><select id="block-'+id+'-kind" onchange="updateBlock(\''+id+'\',\'kind\',this.value);renderSectionList()">'+["sponsor","officer","member"].map(function(kind){return '<option value="'+kind+'"'+(block.kind===kind?' selected':'')+'>'+kind.charAt(0).toUpperCase()+kind.slice(1)+'</option>';}).join('')+'</select></div>'+
+    blockField(id,"name","Name",block.name,{placeholder:"Company or person"})+blockField(id,"role","Role or tagline",block.role,{placeholder:"Gold sponsor · Treasurer · Class of 2027"})+
+    blockField(id,"text","Text",block.text,{multiline:true})+
+    '<div class="field-row">'+blockField(id,"imgUrl","Photo or logo URL",block.imgUrl,{placeholder:"https://…"})+blockField(id,"imgAlt","Image description",block.imgAlt,{placeholder:"Honda logo"})+'</div>'+
+    '<div class="field-row">'+blockField(id,"btnText","Button text",block.btnText,{placeholder:"Learn more"})+blockField(id,"btnUrl","Button link",block.btnUrl,{placeholder:"https://…"})+'</div>';
+  if(section.type==="opportunities")return blockField(id,"heading","Heading",block.heading,{placeholder:"Opportunities"})+
+    '<ol class="opportunity-list">'+block.items.map(function(item,index){
+      var prefix="item"+index+"-";
+      return '<li class="opportunity-item"><div class="row"><strong>Item '+(index+1)+'</strong><button type="button" class="btn btn-ghost btn-sm" id="block-'+id+'-'+prefix+'remove" onclick="removeOpportunity(\''+id+'\','+index+')" aria-label="Remove item '+(index+1)+'">Remove</button></div>'+
+        blockField(id,prefix+"title","Title",item.title,{placeholder:"Summer internship"})+
+        '<div class="field-row">'+blockField(id,prefix+"org","Organization",item.org)+blockField(id,prefix+"deadline","Deadline",item.deadline,{placeholder:"Jan 15"})+'</div>'+
+        blockField(id,prefix+"url","Link",item.url,{placeholder:"https://…"})+'</li>';
+    }).join('')+'</ol>'+
+    (block.items.length<Core.MAX_OPPORTUNITIES?'<button type="button" class="btn btn-ghost btn-sm" id="block-'+id+'-add-item" onclick="addOpportunity(\''+id+'\')">+ Add item</button>':'<p class="field-hint">Up to '+Core.MAX_OPPORTUNITIES+' items.</p>');
+  return blockField(id,"heading","Heading",block.heading,{placeholder:"Last week at Industry Night"})+
+    '<div class="field-row">'+blockField(id,"imgUrl","Photo URL",block.imgUrl,{placeholder:"https://…"})+blockField(id,"imgAlt","Photo description",block.imgAlt,{placeholder:"Members at the Honda booth"})+'</div>'+
+    blockField(id,"caption","Caption",block.caption,{multiline:true})+
+    '<div class="field-row">'+blockField(id,"linkText","Button text",block.linkText,{placeholder:"See all photos"})+blockField(id,"linkUrl","Button link",block.linkUrl,{placeholder:"https://…"})+'</div>';
+}
+function renderSectionList(){
+  var list=document.getElementById("section-list");if(!list)return;
+  var focusId=document.activeElement&&list.contains(document.activeElement)?document.activeElement.id:"";
+  var all=currentSections(),count=all.filter(function(section){return Core.BLOCK_TYPES.indexOf(section.type)>=0;}).length;
+  list.innerHTML=all.map(function(section,index){
+    var isBlock=Core.BLOCK_TYPES.indexOf(section.type)>=0,block=blocks[section.id],on=isBlock?section.enabled:builtInEnabled(section.id);
+    var name=isBlock?blockLabel(section,block):BUILT_IN_NAMES[section.id],id=section.id;
+    var controls='<div class="section-row-controls">'+
+      '<button type="button" class="btn btn-ghost btn-sm event-icon-btn" id="section-'+id+'-up" aria-label="Move '+escHtml(name)+' up" onclick="moveSection(\''+id+'\',-1)"'+(index===0?' disabled':'')+'>↑</button>'+
+      '<button type="button" class="btn btn-ghost btn-sm event-icon-btn" id="section-'+id+'-down" aria-label="Move '+escHtml(name)+' down" onclick="moveSection(\''+id+'\',1)"'+(index===all.length-1?' disabled':'')+'>↓</button>'+
+      (id==="events"?'<span class="section-always">Always on</span>':'<button type="button" class="btn btn-sm btn-toggle '+(on?'on':'off')+'" id="section-'+id+'-toggle" aria-pressed="'+on+'" aria-label="Include '+escHtml(name)+'" onclick="toggleListedSection(\''+id+'\')">'+(on?'On':'Off')+'</button>')+
+      '</div>';
+    if(!isBlock)return '<li class="section-row" data-section-id="'+id+'"><div class="section-row-head"><span class="section-row-name">'+escHtml(name)+'</span>'+controls+'</div><button type="button" class="section-edit-link" id="section-'+id+'-edit" onclick="switchTabByName(\''+id+'\')">Edit '+escHtml(name.toLowerCase())+'</button></li>';
+    return '<li class="section-row section-block'+(on?'':' is-off')+'" data-section-id="'+id+'"><div class="section-row-head"><span class="section-row-name">'+escHtml(name)+'</span>'+controls+'</div>'+
+      '<details class="block-editor" data-block-id="'+id+'"'+(blockExpansion[id]?' open':'')+' ontoggle="blockExpansion[this.dataset.blockId]=this.open"><summary id="section-'+id+'-summary">Edit content</summary><div class="block-editor-body">'+blockEditorHTML(section,block)+
+      '<button type="button" class="btn btn-danger btn-sm" id="section-'+id+'-remove" onclick="removeBlock(\''+id+'\')">Remove section</button></div></details></li>';
+  }).join("");
+  var note=document.getElementById("add-section-note"),full=count>=Core.MAX_BLOCKS;
+  document.querySelectorAll("[data-add-block]").forEach(function(button){button.disabled=full;});
+  if(note)note.textContent=full?"An issue can have up to "+Core.MAX_BLOCKS+" added sections.":"";
+  if(focusId){var target=document.getElementById(focusId);if(target&&!target.disabled)target.focus();else{var row=focusId.match(/^section-(.+)-(?:up|down)$/);if(row){var other=document.getElementById("section-"+row[1]+"-"+(/-up$/.test(focusId)?"down":"up"));if(other)other.focus();}}}
+}
+function ensureSections(){if(!sections)sections=JSON.parse(JSON.stringify(currentSections()));}
+function moveSection(id,direction){
+  ensureSections();var index=sections.findIndex(function(section){return section.id===id;}),target=index+direction;
+  if(index<0||target<0||target>=sections.length)return;
+  mutateDraft("Before moving a section",function(){var moved=sections.splice(index,1)[0];sections.splice(target,0,moved);});
+  renderSectionList();
+}
+function toggleListedSection(id){
+  if(Core.BUILT_IN_SECTIONS.indexOf(id)>=0){if(id!=="events")toggleSection(id);return;}
+  ensureSections();var section=sections.find(function(item){return item.id===id;});if(!section)return;
+  section.enabled=!section.enabled;renderSectionList();render();
+}
+function addBlock(type){
+  ensureSections();
+  if(sections.filter(function(section){return Core.BLOCK_TYPES.indexOf(section.type)>=0;}).length>=Core.MAX_BLOCKS)return;
+  var id=Core.nextBlockId(sections,type);
+  mutateDraft("Before adding a section",function(){
+    var block=Core.sanitizeBlock(type,type==="opportunities"?{items:[{}]}:{});
+    blocks[id]=block;
+    var after=sections.findIndex(function(section){return section.id==="events";});
+    sections.splice(after<0?sections.length:after+1,0,{id:id,type:type,enabled:true});
+  });
+  blockExpansion[id]=true;setWorkspaceView("edit");switchTabByName("sections");renderSectionList();
+  var first=document.querySelector('#section-list [data-block-id="'+id+'"] input, #section-list [data-block-id="'+id+'"] select');if(first)first.focus();
+}
+function removeBlock(id){
+  ensureSections();
+  mutateDraft("Before removing a section",function(){sections=sections.filter(function(section){return section.id!==id;});delete blocks[id];});
+  renderSectionList();var add=document.querySelector("[data-add-block]");if(add)add.focus();
+}
+function updateBlock(id,key,value){
+  var block=blocks[id];if(!block)return;
+  var item=/^item(\d+)-(title|org|deadline|url)$/.exec(key);
+  if(item){if(block.items[Number(item[1])])block.items[Number(item[1])][item[2]]=value;}
+  else block[key]=value;
+  if(key==="name"||key==="heading"){var row=document.querySelector('#section-list [data-section-id="'+id+'"] .section-row-name');var section=currentSections().find(function(entry){return entry.id===id;});if(row&&section)row.textContent=blockLabel(section,block);}
+  render();
+}
+function addOpportunity(id){
+  var block=blocks[id];if(!block||block.items.length>=Core.MAX_OPPORTUNITIES)return;
+  block.items.push({title:"",org:"",deadline:"",url:""});blockExpansion[id]=true;renderSectionList();render();
+  var input=document.getElementById("block-"+id+"-item"+(block.items.length-1)+"-title");if(input)input.focus();
+}
+function removeOpportunity(id,index){
+  var block=blocks[id];if(!block)return;
+  mutateDraft("Before removing an opportunity",function(){block.items.splice(index,1);});
+  renderSectionList();var next=document.getElementById("block-"+id+"-item"+Math.max(0,index-1)+"-title")||document.getElementById("block-"+id+"-add-item");if(next)next.focus();
+}
 function syncEventExpansionButton(){
   var cards=Array.from(document.querySelectorAll('#event-list > details')),allOpen=cards.length>0&&cards.every(function(card){return card.open;});
   var button=document.getElementById("expand-events");button.textContent=allOpen?"Collapse all":"Expand all";button.setAttribute("aria-expanded",String(allOpen));button.disabled=!cards.length;
@@ -596,9 +705,7 @@ function renderPreview(){
       :'<div style="font-family:Georgia,serif;color:'+T.title+';font-size:22px;">ASME at OSU</div>')+
     '</div><div class="pv-issue" style="background:'+T.accent+';">'+escHtml(issueBar)+'</div></div>'+
     '<div class="pv-body" style="background:'+T.bodyBg+';">'+
-    featuredHTML+
-    '<div class="pv-section-title" style="color:'+T.title+';border-bottom-color:'+T.border+';">Upcoming Events</div>'+
-    eventsHTML+annHTML+qlHTML+
+    orderedSectionsHTML(Core.sanitizeState(collectState()),{featured:featuredHTML,events:'<div class="pv-section-title" style="color:'+T.title+';border-bottom-color:'+T.border+';">Upcoming Events</div>'+eventsHTML,announce:annHTML,links:qlHTML},T,true)+
     '</div>'+
     renderNewsletterFooterHTML(previewFields,true));
   renderLiveTools();
@@ -710,6 +817,7 @@ function applyTemplateState(state){
   showLinks=state.showLinks!==undefined?state.showLinks:true;
   showFeatImg=state.showFeatImg||false;
   showFeatButton=state.showFeatButton!==undefined?state.showFeatButton:true;
+  sections=state.sections?JSON.parse(JSON.stringify(state.sections)):null;blocks=state.blocks?JSON.parse(JSON.stringify(state.blocks)):{};
   activeTheme=state.activeTheme||activeTheme;
   setFields(state.fields||{});
   applyState(collectState());
@@ -800,6 +908,7 @@ function enabledNewsletterImages(){
   var images=[];
   if(showFeatured&&showFeatImg&&Core.safeUrl(g("feat-img-url")))images.push({url:Core.safeUrl(g("feat-img-url")),label:"Featured image",tab:"featured",field:"feat-img-url"});
   events.forEach(function(event){if(event.showImg&&Core.safeUrl(event.imgUrl))images.push({url:Core.safeUrl(event.imgUrl),label:event.title||"Event image",tab:"events",field:"event-"+event.id+"-imgUrl",eventId:event.id});});
+  enabledBlocks().forEach(function(item){var url=item.section.type!=="opportunities"&&Core.safeUrl(item.block.imgUrl);if(url)images.push({url:url,label:blockLabel(item.section,item.block)+" image",tab:"sections",field:"block-"+item.section.id+"-imgUrl"});});
   return images;
 }
 function getReadinessChecks(){
@@ -948,6 +1057,12 @@ function collectEnabledLinks(){
   if(showFeatured&&showFeatButton)add("Featured button",g("feat-btn-url"));
   if(showLinks)[1,2,3].forEach(function(n){add("Quick link "+n,g("ql"+n+"-url"));});
   events.forEach(function(event,index){if(event.showLink)add("Event "+(index+1)+" button",event.linkUrl);});
+  enabledBlocks().forEach(function(item){
+    var block=item.block,name=blockLabel(item.section,block);
+    if(item.section.type==="spotlight"&&String(block.btnText||"").trim())add(name+" button",block.btnUrl);
+    if(item.section.type==="recap"&&String(block.linkText||"").trim())add(name+" button",block.linkUrl);
+    if(item.section.type==="opportunities")block.items.forEach(function(entry,index){if(String(entry.title||"").trim())add(name+" · "+(entry.title||"item "+(index+1)),entry.url);});
+  });
   return links;
 }
 function linkCheckRow(result){
@@ -1025,6 +1140,7 @@ function startBlankIssue(){
   ];
   featuredPractice=false;
   showFeatured=true; showAnnounce=true; showLinks=true; showFeatImg=false; showFeatButton=true;
+  sections=null; blocks={};
   activeTheme="light";
   document.getElementById("email-width").value="680";
   var blanks={

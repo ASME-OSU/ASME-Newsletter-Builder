@@ -70,6 +70,8 @@ Goal: the sidebar reads as the order of work.
 
 Goal: officers can shape an issue beyond the fixed layout.
 
+> **As built (Dec 7):** the built-in sections keep their `show*` flags as the source of truth; `sections` adds order. Added sections are edited inline in **Write → Sections** (max 6; block ids are per type, e.g. `spotlight-1`). New section types use one shared renderer (`renderBlockHTML`) for both the email and the preview, a first step toward Phase 6. Starting the next issue turns spotlights and recaps off and keeps opportunities.
+
 1. **Section order (schema v5).** `state.sections` is an ordered list of `{id, type, enabled}`. Migration produces `featured, events, announce, links`. A *Layout* list in Write reorders and toggles sections; the email and digest follow it. (A10)
 2. **New section types** stored in `state.blocks[id]`:
    - **Spotlight** — sponsor, officer or member: name, role/tagline, photo URL + alt, text, button.
