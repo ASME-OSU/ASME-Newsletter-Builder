@@ -8,13 +8,14 @@ A static newsletter builder for creating ASME at Ohio State campaigns and copyin
 
 ## Build a newsletter
 
-1. Open the hosted builder.
-2. Select several upcoming events in **Calendar** and choose **Import selected**, or add them manually. Use the optional issue date filter to narrow the list. Auto-sort arranges recognizable dates and flags possible duplicates or schedule conflicts.
-3. Customize the featured event, announcement, quick links, design, subject, and preheader.
-4. Watch the live readiness score and inbox preview while editing.
-5. Check the Desktop, Mobile, and Email dark mode previews, then run **Check Links**.
-6. Click **Export → Copy HTML for Brevo** and review the final checklist.
-7. Copy and paste the subject and inbox preview into Brevo first. Then copy HTML, paste it in **Design → Code your own**, and send a test email.
+The sidebar follows four steps. Each step badge shows how many items still need attention.
+
+1. **Plan**: run **Auto-fill issue** or pick events in **Calendar**, then set the issue dates, subject and inbox preview in **Subject & dates**.
+2. **Write**: edit Featured, Events, Announcement and Quick links. Event type, accent color and image sit under **Style & image** on each event card.
+3. **Review**: work through **Must fix before sending**, run **Check links**, and look at the phone and dark previews.
+4. **Send**: copy the subject, the inbox preview and then the HTML into a new Brevo campaign (**Design → Code your own**), and send yourself a test. Nothing is sent from the builder.
+
+**Setup** (the gear) holds Design, Organization defaults, and saved issues and layouts.
 
 The builder auto-saves in the current browser. Drafts are not automatically shared between computers.
 
@@ -162,3 +163,7 @@ When an issue has dates, the board message must be confirmed for that issue (edi
 Add `RSVP: https://…` (or `Register:`, `Sign up:`, `Tickets:`, `Apply:`, `Link:`) on its own line in a Google Calendar event description to give that event a button in the newsletter. Tags `#featured`, `#asme`, `#university` and `#skip-newsletter` steer Auto-fill. Ohio State dates are hidden in Calendar unless **Show Ohio State dates** is ticked. Events without an RSVP line import with no button. Details: [docs/calendar-conventions.md](docs/calendar-conventions.md).
 
 The hourly sync rewrites `calendar-events.json` only when events change or every six hours, so unchanged calendars no longer commit every hour. The builder warns that the calendar is overdue after eight hours.
+
+## Guided steps (v2 phase 3)
+
+Plan → Write → Review → Send replaces the eight equal tabs; the existing section panels are regrouped, so Fix buttons and saved focus still land on the right field. Subject, inbox preview and issue dates moved from Settings to **Plan → Subject & dates**. On phones the header buttons show short labels and the section picker is grouped by step.

@@ -89,7 +89,7 @@ function restoreAsmeDefaults(){
 }
 
 window.onload=function(){
-  initializeSectionTabs();
+  initializeSectionTabs();showStep("write");var activeSection=document.querySelector('.tab-btn[aria-selected="true"]');if(activeSection)document.getElementById("section-select").value=activeSection.getAttribute("aria-controls").slice(4);
   updateBuilderShortcutVisibility();
   setFields(NewsletterStarters.firstRun().fields);
   applyOrganizationDefaults(getOrganizationDefaults());
@@ -213,8 +213,23 @@ function initializeSectionTabs(){
   });
 }
 
+/* ── STEPS ── Plan → Write → Review → Send, plus Setup. Each step groups existing section panels. */
+var STEP_DEFAULT_TAB={plan:"calendar",write:"events",review:"review",send:"send",setup:"design"},stepLastTab={},activeStep="write";
+function stepOfTab(name){var btn=document.querySelector('.tab-btn[aria-controls="tab-'+name+'"]');return btn?btn.dataset.step:"write";}
+function showStep(step){
+  activeStep=step;
+  document.querySelectorAll(".tab-btn").forEach(function(tab){tab.hidden=tab.dataset.step!==step;});
+  var tabs=document.querySelector(".tabs");if(tabs)tabs.classList.toggle("single-section",document.querySelectorAll('.tab-btn[data-step="'+step+'"]').length<2);
+  document.querySelectorAll(".step-btn").forEach(function(button){var on=button.dataset.step===step;button.classList.toggle("active",on);if(on)button.setAttribute("aria-current","step");else button.removeAttribute("aria-current");});
+}
+function switchStep(step){
+  if(!STEP_DEFAULT_TAB[step])return;
+  setWorkspaceView("edit");switchTabByName(stepLastTab[step]||STEP_DEFAULT_TAB[step]);
+  var tab=document.querySelector('.tab-btn[aria-selected="true"]');if(tab&&!compactWorkspace.matches)tab.focus();
+}
 function switchTab(name,btn){
   closeToolbarMenus(false);
+  stepLastTab[btn.dataset.step]=name;showStep(btn.dataset.step);
   document.querySelectorAll(".tab-panel").forEach(function(p){p.classList.remove("active");});
   document.querySelectorAll(".tab-btn").forEach(function(b){b.classList.remove("active");b.setAttribute("aria-selected","false");b.tabIndex=-1;});
   document.getElementById("tab-"+name).classList.add("active");
@@ -224,7 +239,7 @@ function switchTab(name,btn){
 function editInboxField(field){
   if(field!=="s-subject"&&field!=="s-preheader")return;
   if(isFullscreen)toggleFullscreen();
-  setWorkspaceView("edit");switchTabByName("settings");
+  setWorkspaceView("edit");switchTabByName("issue");
   var target=document.getElementById(field);target.focus();target.scrollIntoView({block:"nearest"});
 }
 function switchTabByName(name){
@@ -384,12 +399,6 @@ function renderEventList(){
       '</div>'+
       ((ev.sourceEventId||warnings.duplicate||warnings.conflict)?'<div style="margin:-3px 0 9px;">'+(calendarUpdate?'<span class="warning-badge">Calendar update available</span> ':calendarMissing?'<span class="warning-badge">No longer on Calendar</span> ':calendarUnverified?'<span class="source-badge">'+sourceStatusLabel+'</span> ':ev.sourceEventId?'<span class="source-badge">Synced from Calendar</span> ':'')+(warnings.duplicate?'<span class="warning-badge">Possible duplicate</span>':'')+(warnings.conflict?'<span class="warning-badge">Schedule conflict</span>':'')+'</div>':'')+
       ((calendarMissing||calendarUnverified)?'<button class="btn btn-ghost btn-sm" data-action="keep-copy" onclick="keepCalendarEvent('+ev.id+')" style="margin-bottom:10px;">Keep newsletter copy</button>':'')+
-      '<div class="field"><label>Event Type</label><div class="preset-row">'+
-        Object.keys(EVENT_TYPES).map(function(key){
-          var type=EVENT_TYPES[key],selected=key===eventType;
-          return '<button class="preset-btn '+(selected?'selected':'')+'" aria-pressed="'+String(selected)+'" style="'+(selected?'background:'+getAccentColor(type.accent)+';color:'+getAccentTextColor(type.accent)+';':'')+'" data-action="type-'+key+'" onclick="setEventType('+ev.id+',\''+key+'\')">'+type.label+'</button>';
-        }).join("")+
-      '</div><button class="preset-fill" data-action="preset" onclick="applyPreset('+ev.id+',\''+eventType+'\')">Fill '+escHtml(EVENT_TYPES[eventType].label)+' preset details</button></div>'+
       '<div class="field-row">'+
         '<div class="field"><label>Date</label><input value="'+escHtml(ev.date)+'" data-field="date" oninput="updateEvent('+ev.id+',\'date\',this.value)" onchange="sortAfterEventEdit()" placeholder="MAY 28"/></div>'+
         '<div class="field"><label>Time</label><input value="'+escHtml(ev.time)+'" data-field="time" oninput="updateEvent('+ev.id+',\'time\',this.value)" onchange="sortAfterEventEdit()" placeholder="6:00 PM"/></div>'+
@@ -399,24 +408,6 @@ function renderEventList(){
       '<div class="field"><label>Location</label><input value="'+escHtml(ev.location)+'" data-field="location" oninput="updateEvent('+ev.id+',\'location\',this.value)" placeholder="Hitchcock 035"/></div>'+
       '<div class="field"><label>Description</label><textarea data-field="description" oninput="updateEvent('+ev.id+',\'description\',this.value)">'+escHtml(ev.description)+'</textarea></div>'+
       '<div class="img-toggle-row">'+
-        '<span style="font-family:var(--font-ui);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:#a8c4e0;">Event Image</span>'+
-        '<button class="btn btn-sm btn-toggle '+(ev.showImg?'on':'off')+'" aria-pressed="'+String(Boolean(ev.showImg))+'" data-action="image" onclick="toggleEventImg('+ev.id+')">'+(ev.showImg?'On':'Off')+'</button>'+
-      '</div>'+
-      (ev.showImg?
-        '<div class="img-fields">'+
-          '<div class="field"><label>Image URL</label><input value="'+escHtml(ev.imgUrl)+'" data-field="imgUrl" oninput="updateEvent('+ev.id+',\'imgUrl\',this.value)" placeholder="https://..."/><p class="image-url-hint" data-image-hint="event-'+ev.id+'-imgUrl" hidden></p></div>'+
-          '<div class="field"><label>Alt Text</label><input value="'+escHtml(ev.imgAlt)+'" data-field="imgAlt" oninput="updateEvent('+ev.id+',\'imgAlt\',this.value)" placeholder="Event photo"/></div>'+
-        '</div>':"")+
-      '<div class="field" style="margin-top:10px;"><label>Accent Color</label>'+
-        '<div class="accent-row">'+
-          '<button type="button" class="accent-opt c-blue '+(ev.accent==="blue"?"selected":"")+'" data-action="accent-blue" onclick="updateEvent('+ev.id+',\'accent\',\'blue\')">Blue</button>'+
-          '<button type="button" class="accent-opt c-red '+(ev.accent==="red"?"selected":"")+'" data-action="accent-red" onclick="updateEvent('+ev.id+',\'accent\',\'red\')">Red</button>'+
-          '<button type="button" class="accent-opt c-green '+(ev.accent==="green"?"selected":"")+'" data-action="accent-green" onclick="updateEvent('+ev.id+',\'accent\',\'green\')">Green</button>'+
-          '<button type="button" class="accent-opt c-gold '+(ev.accent==="gold"?"selected":"")+'" data-action="accent-gold" onclick="updateEvent('+ev.id+',\'accent\',\'gold\')">Gold</button>'+
-        '</div>'+
-      '</div>'+
-      '<div class="section-divider" style="margin:10px 0;"></div>'+
-      '<div class="img-toggle-row">'+
         '<span style="font-family:var(--font-ui);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:#a8c4e0;">Link / Button</span>'+
         '<button class="btn btn-sm btn-toggle '+(ev.showLink?'on':'off')+'" aria-pressed="'+String(Boolean(ev.showLink))+'" data-action="link" onclick="toggleEventLink('+ev.id+')">'+(ev.showLink?'On':'Off')+'</button>'+
       '</div>'+
@@ -425,6 +416,31 @@ function renderEventList(){
           '<div class="field"><label>Button Text</label><input value="'+escHtml(ev.linkText||'Learn More')+'" data-field="linkText" oninput="updateEvent('+ev.id+',\'linkText\',this.value)" placeholder="RSVP, Sign Up, Learn More..."/></div>'+
           '<div class="field"><label>URL</label><input value="'+escHtml(ev.linkUrl)+'" data-field="linkUrl" oninput="updateEvent('+ev.id+',\'linkUrl\',this.value)" placeholder="https://..."/></div>'+
         '</div>':"")+
+      '<details class="event-style" data-style-for="'+ev.id+'"'+(eventStyleOpen[ev.id]?' open':'')+' ontoggle="eventStyleOpen[this.dataset.styleFor]=this.open"><summary>Style &amp; image <span class="event-style-meta">'+escHtml(EVENT_TYPES[eventType].label+(ev.showImg?' · image':''))+'</span></summary>'+
+      '<div class="field"><label>Event Type</label><div class="preset-row">'+
+        Object.keys(EVENT_TYPES).map(function(key){
+          var type=EVENT_TYPES[key],selected=key===eventType;
+          return '<button class="preset-btn '+(selected?'selected':'')+'" aria-pressed="'+String(selected)+'" style="'+(selected?'background:'+getAccentColor(type.accent)+';color:'+getAccentTextColor(type.accent)+';':'')+'" data-action="type-'+key+'" onclick="setEventType('+ev.id+',\''+key+'\')">'+type.label+'</button>';
+        }).join("")+
+      '</div><button class="preset-fill" data-action="preset" onclick="applyPreset('+ev.id+',\''+eventType+'\')">Fill '+escHtml(EVENT_TYPES[eventType].label)+' preset details</button></div>'+
+      '<div class="img-toggle-row">'+
+        '<span style="font-family:var(--font-ui);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:#a8c4e0;">Event Image</span>'+
+        '<button class="btn btn-sm btn-toggle '+(ev.showImg?'on':'off')+'" aria-pressed="'+String(Boolean(ev.showImg))+'" data-action="image" onclick="toggleEventImg('+ev.id+')">'+(ev.showImg?'On':'Off')+'</button>'+
+      '</div>'+
+      (ev.showImg?
+        '<div class="img-fields">'+
+          '<div class="field"><label>Image URL</label><input value="'+escHtml(ev.imgUrl)+'" data-field="imgUrl" oninput="updateEvent('+ev.id+',\'imgUrl\',this.value)" placeholder="https://..."/><p class="image-url-hint" data-image-hint="event-'+ev.id+'-imgUrl" hidden></p></div>'+
+          '<div class="field"><label>Alt Text</label><input value="'+escHtml(ev.imgAlt)+'" data-field="imgAlt" oninput="updateEvent('+ev.id+',\'imgAlt\',this.value)" placeholder="Event photo"/></div>'+
+        '</div>':"")+
+      '<div class="field"><label>Accent Color</label>'+
+        '<div class="accent-row">'+
+          '<button type="button" class="accent-opt c-blue '+(ev.accent==="blue"?"selected":"")+'" data-action="accent-blue" onclick="updateEvent('+ev.id+',\'accent\',\'blue\')">Blue</button>'+
+          '<button type="button" class="accent-opt c-red '+(ev.accent==="red"?"selected":"")+'" data-action="accent-red" onclick="updateEvent('+ev.id+',\'accent\',\'red\')">Red</button>'+
+          '<button type="button" class="accent-opt c-green '+(ev.accent==="green"?"selected":"")+'" data-action="accent-green" onclick="updateEvent('+ev.id+',\'accent\',\'green\')">Green</button>'+
+          '<button type="button" class="accent-opt c-gold '+(ev.accent==="gold"?"selected":"")+'" data-action="accent-gold" onclick="updateEvent('+ev.id+',\'accent\',\'gold\')">Gold</button>'+
+        '</div>'+
+      '</div>'+
+      '</details>'+
     '</div></details>';
   }).join("");
   syncEventExpansionButton();
@@ -439,8 +455,9 @@ function renderEventList(){
     card.querySelectorAll('.accent-opt').forEach(function(button){button.setAttribute('aria-pressed',String(button.classList.contains('selected')));button.setAttribute('aria-label',button.textContent+' accent color');});
     card.querySelectorAll('.field > label').forEach(function(label){if(!label.htmlFor){var group=label.nextElementSibling;if(group){label.id='event-'+id+'-group-'+Array.from(card.querySelectorAll('.field > label')).indexOf(label);group.setAttribute('role','group');group.setAttribute('aria-labelledby',label.id);}}});
   });
-  if(focusId){var replacement=document.getElementById(focusId);if(!replacement){var eventId=focusId.match(/^event-(\d+)-/);if(eventId)replacement=document.getElementById('event-'+eventId[1]+'-summary');}if(replacement){var card=replacement.closest('details');if(card)card.open=true;if(replacement.disabled&&card)replacement=card.querySelector('summary');replacement.focus({preventScroll:true});if(selection&&typeof replacement.setSelectionRange==='function')replacement.setSelectionRange(selection[0],selection[1]);}}
+  if(focusId){var replacement=document.getElementById(focusId);if(!replacement){var eventId=focusId.match(/^event-(\d+)-/);if(eventId)replacement=document.getElementById('event-'+eventId[1]+'-summary');}if(replacement){var card=replacement.closest('.event-editor');for(var openEl=replacement.parentElement;openEl;openEl=openEl.parentElement)if(openEl.tagName==='DETAILS')openEl.open=true;if(replacement.disabled&&card)replacement=card.querySelector('summary');replacement.focus({preventScroll:true});if(selection&&typeof replacement.setSelectionRange==='function')replacement.setSelectionRange(selection[0],selection[1]);}}
 }
+var eventStyleOpen={};
 function syncEventExpansionButton(){
   var cards=Array.from(document.querySelectorAll('#event-list > details')),allOpen=cards.length>0&&cards.every(function(card){return card.open;});
   var button=document.getElementById("expand-events");button.textContent=allOpen?"Collapse all":"Expand all";button.setAttribute("aria-expanded",String(allOpen));button.disabled=!cards.length;
@@ -796,7 +813,9 @@ function getReadinessChecks(){
 }
 function fixReadiness(index){
   var issue=getReadinessChecks()[index];if(!issue)return;
-  closeChecklist();setWorkspaceView("edit");switchTabByName(issue.tab||"events");
+  closeChecklist();setWorkspaceView("edit");
+  var field=document.getElementById(issue.field||""),panel=field&&field.closest(".tab-panel");
+  switchTabByName(panel?panel.id.slice(4):issue.tab==="settings"&&/^s-(?:subject|preheader|send-date|issue-)/.test(issue.field||"")?"issue":issue.tab||"events");
   if(issue.eventId!=null){eventExpansion[issue.eventId]=true;renderEventList();}
   var target=document.getElementById(issue.field||"")||document.getElementById("event-"+issue.eventId+"-summary")||document.querySelector('#tab-'+(issue.tab||'events')+' input');
   if(target){for(var parent=target.parentElement;parent;parent=parent.parentElement)if(parent.tagName==="DETAILS")parent.open=true;target.focus();target.scrollIntoView({block:"nearest"});}
@@ -823,8 +842,54 @@ function renderReadiness(){
   var imageStatus=document.getElementById("image-load-results");
   if(imageStatus)imageStatus.textContent=enabledNewsletterImages().map(function(image){var result=imageLoadResults[image.url];return image.label+": "+(!result?"Loading image…":!result.ok?"Image could not load":result.width+" × "+result.height+" px");}).join(" · ");
   if(summary)summary.textContent=open.length?(open.length+" item"+(open.length===1?"":"s")+" need attention · "+open[0].label):"All live checks pass. Run the link checker before export.";
+  renderStepStatus(issues);renderReviewPanel(issues);renderSendPanel(blocking);
+  var reviewImages=document.getElementById("review-image-results");if(reviewImages&&imageStatus)reviewImages.textContent=imageStatus.textContent;
 }
 
+function issueStep(issue){
+  var field=document.getElementById(issue.field||""),panel=field&&field.closest(".tab-panel");
+  if(!panel&&issue.eventId!=null)return "write";
+  return stepOfTab(panel?panel.id.slice(4):issue.tab==="settings"&&/^s-(?:subject|preheader|send-date|issue-)/.test(issue.field||"")?"issue":issue.tab||"events");
+}
+function renderStepStatus(issues){
+  var counts={plan:{open:0,blocked:0},write:{open:0,blocked:0},setup:{open:0,blocked:0}};
+  issues.forEach(function(issue){if(issue.ok)return;var step=issueStep(issue);if(!counts[step])counts[step]={open:0,blocked:0};counts[step].open++;if(issue.severity==="blocker")counts[step].blocked++;});
+  var total=issues.filter(function(issue){return!issue.ok;}).length,blocked=issues.filter(function(issue){return!issue.ok&&issue.severity==="blocker";}).length;
+  function set(step,text,state,label){var el=document.getElementById("step-status-"+step);if(!el)return;el.textContent=text;el.dataset.state=state;el.closest(".step-btn").setAttribute("aria-label",label);}
+  ["plan","write"].forEach(function(step){var c=counts[step];var name=step==="plan"?"Plan":"Write";set(step,c.open?String(c.open):"✓",c.blocked?"blocked":c.open?"review":"ready",name+(c.open?", "+c.open+" to fix":", done"));});
+  set("review",total?String(total):"✓",blocked?"blocked":total?"review":"ready","Review"+(total?", "+total+" open":", all checks pass"));
+  set("send",blocked?"!":"",blocked?"blocked":"ready","Send"+(blocked?", "+blocked+" must fix first":""));
+}
+function readinessRow(issue,index){
+  return '<div class="checklist-item '+(issue.ok?'check-passed':'check-warning')+'"><span class="check-icon" aria-hidden="true">'+(issue.ok?"✓":"!")+'</span><div class="check-label">'+escHtml(issue.label)+(issue.detail&&!issue.ok?'<small>'+escHtml(issue.detail)+'</small>':'')+'</div>'+(!issue.ok?'<button class="btn btn-ghost btn-sm" onclick="fixReadiness('+index+')">Fix</button>':'')+'</div>';
+}
+function renderReviewPanel(issues){
+  var list=document.getElementById("review-items");if(!list)return;
+  var blockers=[],warnings=[],passed=[];
+  issues.forEach(function(issue,index){(issue.ok?passed:issue.severity==="blocker"?blockers:warnings).push(readinessRow(issue,index));});
+  document.getElementById("review-summary").textContent=blockers.length?blockers.length+" must fix before sending"+(warnings.length?", "+warnings.length+" worth a look":"")+".":warnings.length?"Nothing blocks sending. "+warnings.length+" worth a look.":"All checks pass. Check links, then continue to Send.";
+  document.getElementById("review-summary").dataset.state=blockers.length?"blocked":warnings.length?"review":"ready";
+  list.innerHTML=(blockers.length?'<h3 class="checklist-group blocker-group">Must fix before sending</h3>'+blockers.join(""):'')+(warnings.length?'<h3 class="checklist-group">Worth a look</h3>'+warnings.join(""):'')+(passed.length?'<details class="passed-checks"><summary>'+passed.length+' checks passed</summary>'+passed.join("")+'</details>':'');
+}
+function renderSendPanel(blocking){
+  var subject=document.getElementById("send-subject-value");if(!subject)return;
+  subject.textContent=g("s-subject").trim()||"No subject yet — add one in Plan.";
+  document.getElementById("send-preheader-value").textContent=g("s-preheader").trim()||"No inbox preview yet — add one in Plan.";
+  var note=document.getElementById("send-blockers");note.hidden=!blocking.length;
+  note.innerHTML=blocking.length?'<strong>'+blocking.length+' item'+(blocking.length===1?'':'s')+' must be fixed before members receive this issue.</strong> <span>You can still copy for a test send.</span> <button type="button" class="btn btn-ghost btn-sm" onclick="switchStep(\'review\')">Go to Review</button>':'';
+  var button=document.getElementById("send-copy-html");button.textContent=blocking.length?"Copy anyway":"Copy HTML";button.dataset.blocked=blocking.length?"true":"false";
+  var record=typeof readHTMLCopyRecord==="function"?readHTMLCopyRecord():null,status=document.getElementById("send-html-status");
+  if(status)status.textContent=!record?"Copy this last, after the subject and inbox preview.":record.signature!==NewsletterWorkflows.fingerprint(generateHTML())?"Edited since you last copied. Copy again before pasting into Brevo.":"Unchanged since you copied it "+new Date(record.at).toLocaleString()+".";
+}
+function sendCopy(kind){
+  var status=document.getElementById("send-status"),text=kind==="subject"?g("s-subject"):kind==="preheader"?g("s-preheader"):generateHTML();
+  function show(message){status.hidden=false;status.textContent=message;}
+  if(!String(text).trim()){show(kind==="subject"?"Add a subject in Plan → Subject & dates first.":"Add an inbox preview in Plan → Subject & dates first.");return;}
+  copyTextSafely(text,function(){
+    if(kind==="html"){rememberHTMLCopy(text);renderReadiness();}
+    show(kind==="subject"?"Subject copied. Paste it into Brevo, then copy the inbox preview.":kind==="preheader"?"Inbox preview copied. Paste it into Brevo, then copy the HTML.":"HTML copied. Paste it into Brevo’s code editor and send yourself a test. Nothing has been sent.");
+  },function(){show("Could not copy. Select the text and copy it manually, or use Download .html.");});
+}
 function showReadinessChecklist(copyMode){
   checklistCopyMode=copyMode;
   var issues=getReadinessChecks();
@@ -912,6 +977,7 @@ function getLinkChecker(){
     var container=document.getElementById("link-check-results");
     if(status.state==="complete")container.innerHTML=status.results.map(linkCheckRow).join("");
     else container.textContent=status.state==="checking"?"Checking "+status.count+" links…":status.state==="stale"?"Links changed. Run Check Links again.":"No enabled links to check.";
+    var review=document.getElementById("review-link-results");if(review)review.innerHTML=container.innerHTML;
   }});
   return linkChecker;
 }

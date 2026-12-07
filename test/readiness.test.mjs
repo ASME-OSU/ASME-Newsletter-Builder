@@ -15,7 +15,7 @@ test('readiness is pure, DOM-free, and returns routes for failures', () => {
   assert.equal(check(state, context).every(item => item.ok), true);
   state.fields['s-subject'] = '';
   const result = check(state, context).find(item => item.label === 'No email subject line');
-  assert.equal(result.tab, 'settings');
+  assert.equal(result.tab, 'issue');
   assert.equal(result.field, 's-subject');
   assert.equal(result.eventId, null);
   state.fields['s-subject'] = 'ASME November events';

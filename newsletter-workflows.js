@@ -24,7 +24,7 @@
     var f=state.fields||{},send=day(f['s-send-date']),from=day(f['s-issue-from']),through=day(f['s-issue-through']),now=day(today),checks=[];
     function add(label,detail,tab,field,eventId,severity){checks.push({ok:false,label:label,detail:detail,tab:tab,field:field,eventId:eventId==null?null:eventId,severity:severity||'warning'});}
     var validRange=!from||!through||from<=through;
-    if(!validRange)add('Issue dates are out of order','Choose a Through date on or after From.','settings','s-issue-through');
+    if(!validRange)add('Issue dates are out of order','Choose a Through date on or after From.','issue','s-issue-through');
     var planned=Boolean(send||from||through),reference=send||from||now;
     if(!reference)return checks;
     (state.events||[]).forEach(function(e,index){
@@ -133,7 +133,7 @@ function syncWorkflowHints(){
 function issueDatesChanged(){render();}
 function useIssueDatesInCalendar(){
   var from=g('s-issue-from'),through=g('s-issue-through');
-  if(!from&&!through){setWorkspaceView('edit');switchTabByName('settings');document.getElementById('issue-planning').open=true;document.getElementById('s-issue-from').focus();return;}
+  if(!from&&!through){setWorkspaceView('edit');switchTabByName('issue');document.getElementById('issue-planning').open=true;document.getElementById('s-issue-from').focus();return;}
   document.getElementById('calendar-preview-year').value='';calendarPreviewYear='';
   document.getElementById('calendar-from').value=from;document.getElementById('calendar-to').value=through;applyCalendarPreview(false);
 }
@@ -159,7 +159,7 @@ function previewNextIssue(){
 }
 function startNextIssue(){
   if(newIssueMode()==='blank'){closeNextIssue();startBlankIssue();return;}
-  try{var next=NewsletterWorkflows.nextIssue(collectState(),nextIssueDates());if(!backupCurrentDraft('Before starting next issue')){document.getElementById('next-issue-summary').textContent='Could not save a recovery copy. Export a draft backup or free browser storage before starting the next issue.';return;}applyState(next);document.getElementById('edit-feedback').hidden=false;document.getElementById('edit-feedback-text').textContent='Next issue created. Previous draft saved for Undo.';closeNextIssue();setWorkspaceView('edit');switchTabByName('settings');document.getElementById('s-subject').focus();}
+  try{var next=NewsletterWorkflows.nextIssue(collectState(),nextIssueDates());if(!backupCurrentDraft('Before starting next issue')){document.getElementById('next-issue-summary').textContent='Could not save a recovery copy. Export a draft backup or free browser storage before starting the next issue.';return;}applyState(next);document.getElementById('edit-feedback').hidden=false;document.getElementById('edit-feedback-text').textContent='Next issue created. Previous draft saved for Undo.';closeNextIssue();setWorkspaceView('edit');switchTabByName('issue');document.getElementById('s-subject').focus();}
   catch(error){document.getElementById('next-issue-summary').textContent=error.message;}
 }
 function openChatDigest(){

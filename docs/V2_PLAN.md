@@ -59,6 +59,8 @@ Goal: the calendar feed says which events belong in a newsletter and where each 
 
 Goal: the sidebar reads as the order of work.
 
+> **As built (Dec 7):** Write is the starting step. Each step remembers its last section. Plan holds Calendar and a new **Subject & dates** panel. Review and Send are new panels (inline checklist; copy subject → preview → HTML with a "Copy anyway" state while blockers remain). Setup is a gear button containing Design, Organization and Saved & layouts. Event Auto-fill stays in Plan rather than its own panel.
+
 1. **Four steps replace eight tabs:** **Plan** (Auto-fill, Calendar, issue dates, subject, preheader) → **Write** (Featured, Events, Announcement, Quick links, added sections) → **Review** (readiness checklist inline, link check, image checks, device/dark preview) → **Send** (copy subject, preheader, HTML; open Brevo; download; chat digest). Design, organization defaults and saved issues/templates move to a **Setup** step. Existing `tab-*` panels are regrouped, not rewritten, so Fix navigation and saved focus keep working. (A7)
 2. **Step status.** Each step shows done / needs attention from readiness (e.g. Plan ✓, Write 2 to fix).
 3. **Lighter event cards.** Title, date, time, location, description and button stay visible. Event type, accent, preset, and image move under "Style & image". (A9)
