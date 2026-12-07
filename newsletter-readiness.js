@@ -29,12 +29,12 @@
       else if(result&&result.weekdayMismatch)add(false,label+" weekday does not match its date","That date is a "+result.expectedWeekday+". Review the weekday, date and year.",tab,target,eventId);
     }
     var activeLogo = context.activeLogo;
-    add(Boolean(activeLogo), activeLogo ? "Logo URL looks valid" : "Logo URL is missing or invalid", activeLogo ? "" : "Use an https:// image URL in Settings.", "settings", "s-logo");
+    add(Boolean(activeLogo), activeLogo ? "Logo URL looks valid" : "Logo URL is missing or invalid", activeLogo ? "" : "Use an https:// image URL in Setup → Organization.", "settings", "s-logo");
     var subject = field("s-subject"), preheader = field("s-preheader");
-    add(Boolean(subject), subject ? "Subject line: " + subject.substring(0, 50) + (subject.length > 50 ? "…" : "") : "No email subject line", subject ? "" : "Add one in Settings.", "settings", "s-subject", null, "blocker");
-    if (subject.length > 65) add(false, "Subject line may be too long", "Consider shortening it so inboxes are less likely to truncate it.", "settings", "s-subject");
-    add(Boolean(preheader), preheader ? "Preheader text added" : "Preheader text is empty", preheader ? "" : "Add a concise inbox preview line in Settings.", "settings", "s-preheader");
-    if (preheader.length > 100) add(false, "Preheader may be too long", "Keep it near 100 characters so more inboxes show the full message.", "settings", "s-preheader");
+    add(Boolean(subject), subject ? "Subject line: " + subject.substring(0, 50) + (subject.length > 50 ? "…" : "") : "No email subject line", subject ? "" : "Add one in Plan → Subject & dates.", "issue", "s-subject", null, "blocker");
+    if (subject.length > 65) add(false, "Subject line may be too long", "Consider shortening it so inboxes are less likely to truncate it.", "issue", "s-subject");
+    add(Boolean(preheader), preheader ? "Preheader text added" : "Preheader text is empty", preheader ? "" : "Add a concise inbox preview line in Plan → Subject & dates.", "issue", "s-preheader");
+    if (preheader.length > 100) add(false, "Preheader may be too long", "Keep it near 100 characters so more inboxes show the full message.", "issue", "s-preheader");
     add(events.length > 0, events.length ? events.length + " event" + (events.length !== 1 ? "s" : "") + " added" : "No events added", events.length ? "" : "Add at least one event in the Events tab.", "events");
     events.forEach(function (event, index) {
       checkDate("Event "+(index+1),event.date,event.dateISO,"events",eventField(event,"date"),event.id);

@@ -82,7 +82,7 @@ test('inbox shortcuts reach the correct editable field from phone preview withou
   for(const [button,field] of [['inbox-subject','s-subject'],['inbox-preheader','s-preheader']]){
    w.setWorkspaceView('preview');d.getElementById(button).click();
    assert.equal(w.workspaceView,'edit');
-   assert.equal(d.getElementById('tab-settings').classList.contains('active'),true);
+   assert.equal(d.getElementById('tab-issue').classList.contains('active'),true);
    assert.equal(d.activeElement.id,field);
    assert.equal(d.getElementById('editor').inert,false);
   }

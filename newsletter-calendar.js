@@ -76,6 +76,9 @@ function applyCalendarPreview(readInput){
     var rangeFrom=g("calendar-from"),rangeTo=g("calendar-to");
     if(rangeFrom&&rangeTo&&rangeFrom>rangeTo)throw new Error("The From date must be on or before Through.");
     calendarEvents=calendarEvents.filter(function(event){var date=Core.calendarEventToNewsletter(event,0,calendarTimeZone).dateISO;return (!rangeFrom||date>=rangeFrom)&&(!rangeTo||date<=rangeTo);});
+    var hiddenUniversity=0;
+    if(!document.getElementById("calendar-show-university").checked)calendarEvents=calendarEvents.filter(function(event){var keep=event.category!=="university"||Boolean(findImportedEventForCalendar(event));if(!keep)hiddenUniversity++;return keep;});
+    var universityNote=document.getElementById("calendar-university-count");if(universityNote)universityNote.textContent=hiddenUniversity?"("+hiddenUniversity+" hidden)":"";
     var query=g("calendar-search").trim().toLowerCase();
     if(query)calendarEvents=calendarEvents.filter(function(event){return [event.title,event.location,event.description].join(" ").toLowerCase().indexOf(query)>=0;});
     document.getElementById("calendar-filter-reset").hidden=!(rangeFrom||rangeTo||calendarPreviewYear);
@@ -85,7 +88,7 @@ function applyCalendarPreview(readInput){
     var sourceDetails=document.getElementById("calendar-source-status");
     var coverage=calendarCurrentFeed&&calendarCurrentFeed.windowStart&&calendarCurrentFeed.windowEnd?"Available dates: "+calendarCurrentFeed.windowStart.slice(0,10)+" through "+calendarCurrentFeed.windowEnd.slice(0,10)+" (end exclusive).":"Available date range is unknown. Use Open Calendar to confirm missing dates.";
     var checked=Date.parse(calendarCurrentFeed&&calendarCurrentFeed.checkedAt);
-    if(!calendarIsFictional&&!calendarLoadPending&&Number.isFinite(checked)&&Date.now()-checked>6*60*60*1000)status.textContent+=" · Calendar update overdue — confirm recent changes with Open Calendar.";
+    if(!calendarIsFictional&&!calendarLoadPending&&Number.isFinite(checked)&&Date.now()-checked>8*60*60*1000)status.textContent+=" · Calendar update overdue — confirm recent changes with Open Calendar.";
     sourceDetails.textContent=calendarIsFictional?"Practice events are fictional. Remove fictional events to return to the chapter calendar.":coverage+(calendarCurrentFeed&&calendarCurrentFeed.checkedAt?" Last source check: "+calendarCurrentFeed.checkedAt+".":"");
     document.getElementById("clear-fictional-calendar").hidden=!calendarIsFictional;
     renderCalendarList();renderEventList();renderReadiness();document.getElementById("calendar-list").setAttribute("aria-busy",String(calendarLoadPending));
@@ -141,7 +144,7 @@ function renderCalendarList(){
     return '<div class="calendar-event '+(imported?'imported':'')+'"><div class="calendar-event-head">'+
       (!imported?'<label class="calendar-select"><input type="checkbox" aria-label="Select '+escHtml(event.title)+'" '+(calendarSelected.has(event.id)?'checked ':'')+'onchange="selectCalendarEvent('+index+',this.checked)"> <span class="calendar-select-label">Select for import</span></label>':'')+
       '<div class="calendar-event-heading"><div class="calendar-event-date">'+escHtml(parts.date)+'</div>'+
-      '<div class="calendar-event-title">'+escHtml(event.title)+'</div></div></div>'+
+      '<div class="calendar-event-title">'+escHtml(event.title)+'</div>'+calendarEventBadges(event)+'</div></div>'+
       (meta?'<div class="calendar-event-meta">'+escHtml(meta)+'</div>':'')+
       (event.description?'<div class="calendar-event-desc">'+escHtml(event.description.slice(0,320))+(event.description.length>320?'…':'')+'</div>':'')+
       '<button class="btn '+(imported&&!needsUpdate?'btn-ghost':'btn-blue')+'" '+(imported&&!needsUpdate?'disabled':needsUpdate?'onclick="reviewCalendarUpdates('+index+')"':'onclick="importCalendarEvent('+index+')"')+'>'+(needsUpdate?'Update Imported Event':imported?'Synced':'Import Event')+'</button>'+
@@ -149,6 +152,13 @@ function renderCalendarList(){
   }).join("");
 }
 
+function calendarEventBadges(event){
+  var badges=[];
+  if(event.category==="university")badges.push('<span class="source-badge muted-badge">Ohio State date</span>');
+  if(event.featured)badges.push('<span class="source-badge">Featured</span>');
+  if(event.link)badges.push('<span class="source-badge">'+escHtml(event.linkLabel||"Link")+' link</span>');
+  return badges.length?'<div class="calendar-badges">'+badges.join(" ")+'</div>':'';
+}
 function selectCalendarEvent(index,checked){var event=calendarEvents[index];if(!event)return;if(checked)calendarSelected.add(event.id);else calendarSelected.delete(event.id);updateCalendarSelectionControls();}
 function updateCalendarSelectionControls(){
   var eligible=calendarEvents.filter(function(event){return !findImportedEventForCalendar(event);});
@@ -188,7 +198,9 @@ function applyCalendarUpdate(imported,source){
   var next=Core.calendarEventToNewsletter(sourceWithUrl,imported.id,calendarTimeZone);
   var image={showImg:imported.showImg,imgUrl:imported.imgUrl,imgAlt:imported.imgAlt};
   var practice=Boolean(imported.practice)||next.practice;
-  Object.assign(imported,next,image,{practice:practice});
+  // Keep the officer's button choice when the calendar still only offers its general page.
+  var button=!sourceWithUrl.link&&imported.linkUrl===next.linkUrl?{showLink:imported.showLink,linkText:imported.linkText}:{};
+  Object.assign(imported,next,image,{practice:practice},button);
 }
 
 function updateCalendarEvent(index){

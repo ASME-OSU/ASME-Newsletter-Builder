@@ -46,7 +46,9 @@ Goal: an officer cannot unknowingly send sample, practice or out-of-date content
 
 Goal: the calendar feed says which events belong in a newsletter and where each one links.
 
-1. **Categories at sync time.** `scripts/sync-calendar.mjs` adds `category: "chapter" | "university"` per event. Officers can force either with `#asme` / `#university` (or `#skip-newsletter`) in the Google event description; otherwise title keywords (classes, exams, commencement, break, holiday, registration, university closed…) mark university dates. (A3)
+> **As built (Dec 7):** tag, category and RSVP parsing live in `NewsletterCore.parseEventDescription` / `sanitizeCalendarEvent`, applied in the browser when the feed loads, rather than in the sync script. One implementation serves the builder and its tests, and the existing feed benefits without regeneration. The sync script only gained the quieter heartbeat. Officer guide: [calendar-conventions.md](calendar-conventions.md).
+
+1. **Categories.** `scripts/sync-calendar.mjs` adds `category: "chapter" | "university"` per event. Officers can force either with `#asme` / `#university` (or `#skip-newsletter`) in the Google event description; otherwise title keywords (classes, exams, commencement, break, holiday, registration, university closed…) mark university dates. (A3)
 2. **RSVP links.** A line such as `RSVP: https://…` (also `Register:`, `Sign up:`, `Link:`) in the event description becomes `link` + `linkLabel`. Tag lines are stripped from the imported description. `#featured` marks the default featured event. (A4)
 3. **Client use.** Imports use the RSVP link and label when present; generic calendar links import with the button **off** (the Calendar quick link already covers them). Calendar tab gains a *Chapter events / All* filter, defaulting to chapter events. (A3, A4)
 4. **Better suggestions.** Subject leads with the featured or first chapter event and its weekday ("Industry Night Thu + 3 more ASME events"), ≤65 characters. Preheader lists the next events with dates, ≤100 characters. (A5)
@@ -56,6 +58,8 @@ Goal: the calendar feed says which events belong in a newsletter and where each 
 ## Phase 3 — Guided workflow
 
 Goal: the sidebar reads as the order of work.
+
+> **As built (Dec 7):** Write is the starting step. Each step remembers its last section. Plan holds Calendar and a new **Subject & dates** panel. Review and Send are new panels (inline checklist; copy subject → preview → HTML with a "Copy anyway" state while blockers remain). Setup is a gear button containing Design, Organization and Saved & layouts. Event Auto-fill stays in Plan rather than its own panel.
 
 1. **Four steps replace eight tabs:** **Plan** (Auto-fill, Calendar, issue dates, subject, preheader) → **Write** (Featured, Events, Announcement, Quick links, added sections) → **Review** (readiness checklist inline, link check, image checks, device/dark preview) → **Send** (copy subject, preheader, HTML; open Brevo; download; chat digest). Design, organization defaults and saved issues/templates move to a **Setup** step. Existing `tab-*` panels are regrouped, not rewritten, so Fix navigation and saved focus keep working. (A7)
 2. **Step status.** Each step shows done / needs attention from readiness (e.g. Plan ✓, Write 2 to fix).

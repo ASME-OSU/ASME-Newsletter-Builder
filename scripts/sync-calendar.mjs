@@ -9,6 +9,7 @@ const ICAL_URL = `https://calendar.google.com/calendar/ical/${encodeURIComponent
 const EMBED_URL = `https://calendar.google.com/calendar/embed?src=${encodeURIComponent(CALENDAR_ID)}&ctz=${encodeURIComponent(TIME_ZONE)}`;
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUTPUT = path.join(ROOT, "calendar-events.json");
+const CHECK_HEARTBEAT_MS = 6 * 60 * 60 * 1000;
 
 function text(value) {
   if (value === undefined || value === null) return "";
@@ -107,6 +108,13 @@ async function main() {
     if (JSON.stringify(previous.events) === JSON.stringify(next.events)) {
       console.log(`Calendar is unchanged (${uniqueEvents.length} upcoming events).`);
       next.generatedAt = previous.generatedAt || next.generatedAt;
+      // Refresh the heartbeat only every few hours so unchanged calendars don't commit hourly.
+      const lastCheck = Date.parse(previous.checkedAt);
+      if (Number.isFinite(lastCheck) && now.getTime() - lastCheck < CHECK_HEARTBEAT_MS) {
+        next.checkedAt = previous.checkedAt;
+        next.windowStart = previous.windowStart || next.windowStart;
+        next.windowEnd = previous.windowEnd || next.windowEnd;
+      }
     }
   } catch (error) {
     if (error.code !== "ENOENT") console.warn(`Existing calendar feed could not be read: ${error.message}`);
