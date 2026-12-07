@@ -196,7 +196,7 @@ test("toolbar disclosures close predictably and checklist returns focus to the v
     assert.equal(document.getElementById("checklist-modal").classList.contains("open"), true);
     await waitFor(() => document.activeElement === document.getElementById("checklist-title"));
     assert.equal(document.getElementById("checklist-items").scrollTop, 0);
-    assert.equal(document.getElementById("checklist-primary").textContent, "Copy HTML");
+    assert.equal(document.getElementById("checklist-primary").textContent, "Copy anyway", "the sample issue has blockers");
     document.getElementById("checklist-items").scrollTop = 350;
     window.closeChecklist();
     copy.click();

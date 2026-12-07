@@ -14,7 +14,7 @@
     "ql1-title", "ql1-sub", "ql1-btn", "ql1-url", "ql2-title", "ql2-sub", "ql2-btn", "ql2-url",
     "ql3-title", "ql3-sub", "ql3-btn", "ql3-url", "issue-bar-text", "footer-name", "footer-addr",
     "s-logo", "s-logo-light", "s-website", "s-ig-url", "s-ig-handle", "s-li-url", "s-gm-url", "s-unsub",
-    "s-subject", "s-preheader", "s-mirror-link", "email-width", "s-send-date", "s-issue-from", "s-issue-through", "feat-dateISO"
+    "s-subject", "s-preheader", "s-mirror-link", "email-width", "s-send-date", "s-issue-from", "s-issue-through", "feat-dateISO", "ann-confirmed-for"
   ];
 
   function asString(value, fallback) {
@@ -76,6 +76,19 @@
     if(url==='https://img.mailinblue.com/11115816/images/content_library/original/6a5740d5d5fa2e1f36b1638d.png')return {width:360,height:120};
     if(url==='https://img.mailinblue.com/11115816/images/content_library/original/6a574002fc35afde1ddd649a.png')return {width:360,height:180};
     return null;
+  }
+
+  var UNIVERSITY_PATTERN = /\b(?:classes|semester|second[- ]session|final exams?|exam week|commencement|graduation ceremony|(?:spring|fall|winter|thanksgiving) break|break begins|holiday|university closed|offices closed|no classes|registration|enrollment|withdraw(?:al)?|drop deadline|grades? due|reading day|last day (?:of|to)|first day of|labor day|memorial day|martin luther king|veterans day|juneteenth|independence day|presidents'? day|indigenous peoples'? day)\b/i;
+  // Chapter events belong in the newsletter; university dates are context only.
+  function eventCategory(raw) {
+    var event = raw && typeof raw === "object" ? raw : {};
+    if (event.category === "chapter" || event.category === "university") return event.category;
+    var description = asString(event.description);
+    if (/(^|\s)#asme\b/i.test(description)) return "chapter";
+    if (/(^|\s)#(?:university|osu|skip-newsletter)\b/i.test(description)) return "university";
+    var title = asString(event.title);
+    if (/^ASME\b/i.test(title)) return "chapter";
+    return UNIVERSITY_PATTERN.test(title) ? "university" : "chapter";
   }
 
   function inferEventType(value, title) {
@@ -169,7 +182,7 @@
     var input = fields && typeof fields === "object" ? fields : {};
     return FIELD_IDS.reduce(function (output, id) {
       if(id==="s-mirror-link") output[id]=input[id]==="1"?"1":"";
-      else if (["s-send-date", "s-issue-from", "s-issue-through", "feat-dateISO"].indexOf(id)>=0) output[id]=normalizeDateISO(input[id]);
+      else if (["s-send-date", "s-issue-from", "s-issue-through", "feat-dateISO", "ann-confirmed-for"].indexOf(id)>=0) output[id]=normalizeDateISO(input[id]);
       else if (Object.prototype.hasOwnProperty.call(input, id)) output[id] = id==="footer-addr"?upgradeMailingAddress(input[id]):asString(input[id]);
       return output;
     }, {});
@@ -356,6 +369,7 @@
     dateConsistency: dateConsistency,
     knownLogoSize: knownLogoSize,
     inferEventType: inferEventType,
+    eventCategory: eventCategory,
     splitEventDate: splitEventDate,
     normalizeEvent: normalizeEvent,
     normalizeDateISO: normalizeDateISO,

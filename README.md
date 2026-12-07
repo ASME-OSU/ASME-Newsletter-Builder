@@ -150,3 +150,9 @@ Image fields identify common Google Drive, Google Docs and Dropbox sharing-page 
 Choose **Calendar → Auto-fill issue** (also in **Tools**). It suggests an editable subject based on event titles and a newsletter date covering 14 chapter-calendar dates, starting on the selected planned send date. Events overlapping that window are checked automatically, independently of the Calendar tab’s search and filters. Review the choices and edit the subject/date before choosing **Fill issue**.
 
 By default the checked events replace the current event list. **Keep other current events too** instead adds them without duplicating matching calendar imports. Existing authored copy and images are retained for matching imports. A recovery copy must succeed before applying, and one toolbar Undo restores the whole prior draft. Other newsletter sections stay unchanged and should be reviewed before export. This uses the saved Calendar snapshot, not a live Google query or an AI service, and does not send anything.
+
+## Send safety (v2 phase 1)
+
+Readiness separates **Must fix before sending** from suggestions. Blockers are: sample text from the first-run issue or a built-in layout, events or a featured event dated before the issue (or before today when no issue dates are set), fictional practice content, placeholder copy, a missing subject and an incorrect Brevo unsubscribe variable. Copy HTML still works with blockers, labelled **Copy anyway**, so officers can send themselves a test.
+
+When an issue has dates, the board message must be confirmed for that issue (edit it or choose **Still current**). Auto-fill picks ASME events only (Ohio State dates appear unticked), chooses a featured event or keeps a current one, and suggests a subject and inbox preview. **Tools → New issue…** replaces the separate New Issue and Start next issue commands. The phased v2 plan is in [docs/V2_PLAN.md](docs/V2_PLAN.md).

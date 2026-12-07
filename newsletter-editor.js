@@ -30,10 +30,7 @@ var ASME_ORG_DEFAULTS={
   "s-li-url":"https://www.linkedin.com/company/asme-osu/","s-gm-url":"https://groupme.com/join_group/95825283/iaBgk5Ld","s-unsub":"{{ unsubscribe }}"
 };
 var ORG_DEFAULT_FIELD_IDS=Object.keys(ASME_ORG_DEFAULTS);
-var events=[
-  {id:1,date:"MAY 28",title:"CAD Workshop: SolidWorks Basics",time:"5:00 PM",location:"Hitchcock 131",description:"Hands-on intro to SolidWorks for beginners. Laptops provided or bring your own.",eventType:"workshop",accent:"blue",showImg:false,imgUrl:"",imgAlt:"",showLink:false,linkUrl:"",linkText:"Learn More"},
-  {id:2,date:"JUN 4",title:"General Body Meeting",time:"6:00 PM",location:"Hitchcock 035",description:"Monthly GBM with project updates, semester announcements, and free food.",eventType:"gbm",accent:"red",showImg:false,imgUrl:"",imgAlt:"",showLink:false,linkUrl:"",linkText:"Learn More"}
-];
+var events=NewsletterStarters.firstRun().events;
 var EVENT_TYPES={
   event:{label:"Event",accent:"blue"},
   gbm:{label:"GBM",accent:"red"},
@@ -94,18 +91,7 @@ function restoreAsmeDefaults(){
 window.onload=function(){
   initializeSectionTabs();
   updateBuilderShortcutVisibility();
-  document.getElementById("feat-title").value="Industry Night: Meet Top Engineering Employers";
-  document.getElementById("feat-date").value="Friday, May 29th \u00b7 6:00\u20138:30 PM";
-  document.getElementById("feat-location").value="Hitchcock Hall, Room 131";
-  document.getElementById("feat-desc").value="Network with recruiters and engineers from Honda, Rolls-Royce, P&G, and more. Bring your resume and dress business casual. Pizza provided.";
-  document.getElementById("feat-btn-text").value="RSVP Now";
-  document.getElementById("feat-btn-url").value="https://org.osu.edu/asme/calendar/";
-  document.getElementById("feat-img-url").value="";
-  document.getElementById("feat-img-alt").value="Event photo";
-  document.getElementById("ann-title").value="From the Board";
-  document.getElementById("ann-quote").value="\u201cWe\u2019re thrilled to kick off the year with our biggest lineup of events yet. Whether you\u2019re here to build skills, network with industry, or meet fellow engineers, there\u2019s something for everyone this semester.\u201d";
-  document.getElementById("ann-author").value="Matthew Allen, ASME OSU President 2026\u20132027";
-  document.getElementById("issue-bar-text").value="Biweekly Newsletter \u00b7 May 2026";
+  setFields(NewsletterStarters.firstRun().fields);
   applyOrganizationDefaults(getOrganizationDefaults());
   try{setEditorTheme(localStorage.getItem("asme_nl_editor_theme"));}catch(error){setEditorTheme("light");}
   try{autoSortEvents=localStorage.getItem("asme_nl_auto_sort")!=="false";}catch(error){}
@@ -520,8 +506,17 @@ function syncContentControls(){
     if(note)note.hidden=section[1];
   });
   document.getElementById("featured-button-fields").hidden=!showFeatButton;
+  var confirmBox=document.getElementById("announce-confirm"),key=currentIssueKey();
+  if(confirmBox)confirmBox.hidden=!(showAnnounce&&key&&g("ann-confirmed-for")!==key);
   [1,2,3].forEach(function(n){document.querySelectorAll(".ql-card-header")[n-1].textContent="Link "+n+(g("ql"+n+"-title").trim()?" · "+g("ql"+n+"-title").trim():"");});
 }
+function currentIssueKey(){return Core.normalizeDateISO(g("s-issue-from"))||Core.normalizeDateISO(g("s-send-date"));}
+function confirmAnnouncementCurrent(){
+  var key=currentIssueKey()||NewsletterWorkflows.chapterToday();
+  document.getElementById("ann-confirmed-for").value=key;render();
+  var note=document.getElementById("edit-feedback");note.hidden=false;document.getElementById("edit-feedback-text").textContent="Board message confirmed for this issue.";
+}
+["ann-title","ann-quote","ann-author"].forEach(function(id){var input=document.getElementById(id);if(input)input.addEventListener("input",function(){var key=currentIssueKey(),confirmed=document.getElementById("ann-confirmed-for");if(key&&confirmed.value!==key){confirmed.value=key;render();}});});
 function browseFeatureEvents(){
   setWorkspaceView("edit");switchTabByName("events");
   var target=events.length?document.getElementById("event-"+events[0].id+"-summary"):document.querySelector('[onclick="addEvent()"]');if(target)target.focus();
@@ -705,148 +700,8 @@ function applyTemplateState(state){
 }
 
 function loadBuiltInTemplate(key){
-  var templates={
-    default:{
-      activeTheme:"light",
-      showFeatured:true,showAnnounce:true,showLinks:true,showFeatImg:false,showFeatButton:true,
-      fields:{
-        "s-subject":"ASME OSU Biweekly Newsletter",
-        "s-preheader":"Your biweekly update from ASME at The Ohio State University.",
-        "issue-bar-text":"Biweekly Newsletter · May 2026",
-        "feat-title":"Industry Night: Meet Top Engineering Employers",
-        "feat-date":"Friday, May 29th · 6:00–8:30 PM",
-        "feat-location":"Hitchcock Hall, Room 131",
-        "feat-desc":"Network with recruiters and engineers from Honda, Rolls-Royce, P&G, and more. Bring your resume and dress business casual. Pizza provided.",
-        "feat-btn-text":"RSVP Now",
-        "feat-btn-url":"https://org.osu.edu/asme/calendar/",
-        "ann-title":"From the Board",
-        "ann-quote":"“We’re thrilled to kick off the year with our biggest lineup of events yet. Whether you’re here to build skills, network with industry, or meet fellow engineers, there’s something for everyone this semester.”",
-        "ann-author":"Matthew Allen, ASME OSU President 2026–2027",
-        "ql1-title":"Join ASME","ql1-sub":"Access events and opportunities.","ql1-btn":"Join Now","ql1-url":"https://org.osu.edu/asme/join/",
-        "ql2-title":"Calendar","ql2-sub":"See all upcoming events.","ql2-btn":"See Events","ql2-url":"https://org.osu.edu/asme/calendar/",
-        "ql3-title":"Sponsor Us","ql3-sub":"Reach ME students at OSU.","ql3-btn":"Partner","ql3-url":"https://org.osu.edu/asme/sponsor-asme/"
-      },
-      events:[
-        {date:"MAY 28",title:"CAD Workshop: SolidWorks Basics",time:"5:00 PM",location:"Hitchcock 131",description:"Hands-on intro to SolidWorks for beginners. Laptops provided or bring your own.",accent:"blue",showImg:false,imgUrl:"",imgAlt:""},
-        {date:"JUN 4",title:"General Body Meeting",time:"6:00 PM",location:"Hitchcock 035",description:"Monthly GBM with project updates, semester announcements, and free food.",accent:"red",showImg:false,imgUrl:"",imgAlt:""}
-      ]
-    },
-    sponsor:{
-      activeTheme:"light",
-      showFeatured:true,showAnnounce:true,showLinks:true,showFeatImg:false,showFeatButton:true,
-      fields:{
-        "s-subject":"ASME OSU Sponsor Spotlight",
-        "s-preheader":"Meet this issue's featured sponsor and see upcoming career events.",
-        "issue-bar-text":"Sponsor Spotlight · May 2026",
-        "feat-title":"Sponsor Spotlight: Partnering With ASME at Ohio State",
-        "feat-date":"Featured Partner · Recruiting and Outreach",
-        "feat-location":"Ohio State Mechanical Engineering",
-        "feat-desc":"This issue highlights one of the organizations supporting ASME at OSU, plus upcoming opportunities for students to connect with industry representatives.",
-        "feat-btn-text":"View Sponsor Info",
-        "feat-btn-url":"https://org.osu.edu/asme/sponsor-asme/",
-        "ann-title":"Why Sponsorship Matters",
-        "ann-quote":"Sponsor support helps us host technical workshops, professional development nights, plant tours, and student networking events throughout the year.",
-        "ann-author":"ASME OSU Executive Board",
-        "ql1-title":"Sponsor ASME","ql1-sub":"Reach mechanical engineering students at OSU.","ql1-btn":"Partner With Us","ql1-url":"https://org.osu.edu/asme/sponsor-asme/",
-        "ql2-title":"Career Events","ql2-sub":"See upcoming professional opportunities.","ql2-btn":"View Calendar","ql2-url":"https://org.osu.edu/asme/calendar/",
-        "ql3-title":"Contact Us","ql3-sub":"Talk with the ASME leadership team.","ql3-btn":"Get in Touch","ql3-url":"https://org.osu.edu/asme/contact/"
-      },
-      events:[
-        {date:"MAY 30",title:"Resume Review Night",time:"5:30 PM",location:"Hitchcock 131",description:"Bring a printed or digital resume for feedback from peers, officers, and industry guests.",accent:"blue",showImg:false,imgUrl:"",imgAlt:""},
-        {date:"JUN 6",title:"Industry Q&A Panel",time:"6:00 PM",location:"Scott Lab E100",description:"Ask engineers about internships, full-time roles, research experience, and what to expect after graduation.",accent:"red",showImg:false,imgUrl:"",imgAlt:""}
-      ]
-    },
-    gbm:{
-      activeTheme:"navy",
-      showFeatured:true,showAnnounce:true,showLinks:true,showFeatImg:false,showFeatButton:false,
-      fields:{
-        "s-subject":"ASME OSU General Body Meeting",
-        "s-preheader":"Meeting agenda, project updates, and upcoming ASME events.",
-        "issue-bar-text":"General Body Meeting · May 2026",
-        "feat-title":"General Body Meeting",
-        "feat-date":"Wednesday, June 4th · 6:00 PM",
-        "feat-location":"Hitchcock Hall 035",
-        "feat-desc":"Join us for officer updates, project announcements, upcoming event details, and time to meet other mechanical engineering students.",
-        "ann-title":"Meeting Agenda",
-        "ann-quote":"We will cover upcoming workshops, committee opportunities, project timelines, and ways to get involved this semester.",
-        "ann-author":"ASME OSU Executive Board",
-        "ql1-title":"Join ASME","ql1-sub":"Become an active member.","ql1-btn":"Join Now","ql1-url":"https://org.osu.edu/asme/join/",
-        "ql2-title":"Calendar","ql2-sub":"See what is coming up next.","ql2-btn":"See Events","ql2-url":"https://org.osu.edu/asme/calendar/",
-        "ql3-title":"Instagram","ql3-sub":"Follow for reminders and photos.","ql3-btn":"Follow Us","ql3-url":"https://www.instagram.com/asmeohiostate/"
-      },
-      events:[
-        {date:"JUN 4",title:"General Body Meeting",time:"6:00 PM",location:"Hitchcock 035",description:"Monthly GBM with project updates, semester announcements, and food.",accent:"red",showImg:false,imgUrl:"",imgAlt:""},
-        {date:"JUN 11",title:"Committee Interest Night",time:"5:30 PM",location:"Hitchcock 131",description:"Learn about events, outreach, design, sponsorship, and communications roles.",accent:"blue",showImg:false,imgUrl:"",imgAlt:""}
-      ]
-    },
-    workshop:{
-      activeTheme:"navy",
-      showFeatured:true,showAnnounce:false,showLinks:true,showFeatImg:false,showFeatButton:true,
-      fields:{
-        "s-subject":"ASME OSU Workshop Week",
-        "s-preheader":"Build technical skills with hands-on ASME workshops.",
-        "issue-bar-text":"Workshop Week · May 2026",
-        "feat-title":"CAD Workshop: SolidWorks Basics",
-        "feat-date":"Thursday, May 28th · 5:00 PM",
-        "feat-location":"Hitchcock Hall 131",
-        "feat-desc":"A hands-on introduction to SolidWorks for beginners. Bring your laptop if you have one, or use a provided workstation.",
-        "feat-btn-text":"Reserve a Spot",
-        "feat-btn-url":"https://org.osu.edu/asme/calendar/",
-        "ql1-title":"Prep Materials","ql1-sub":"Review files before the workshop.","ql1-btn":"Open Files","ql1-url":"https://org.osu.edu/asme/",
-        "ql2-title":"Calendar","ql2-sub":"See future skill sessions.","ql2-btn":"See Events","ql2-url":"https://org.osu.edu/asme/calendar/",
-        "ql3-title":"Suggest a Topic","ql3-sub":"Tell us what to teach next.","ql3-btn":"Submit Idea","ql3-url":"https://org.osu.edu/asme/contact/"
-      },
-      events:[
-        {date:"MAY 28",title:"SolidWorks Basics",time:"5:00 PM",location:"Hitchcock 131",description:"Sketches, extrudes, assemblies, and practical workflow tips for new CAD users.",accent:"blue",showImg:false,imgUrl:"",imgAlt:""},
-        {date:"JUN 2",title:"Resume Workshop",time:"6:00 PM",location:"TBD",description:"Tune up your engineering resume before career fair season.",accent:"gold",showImg:false,imgUrl:"",imgAlt:""}
-      ]
-    },
-    social:{
-      activeTheme:"navy",
-      showFeatured:true,showAnnounce:true,showLinks:true,showFeatImg:false,showFeatButton:true,
-      fields:{
-        "s-subject":"ASME OSU Social + Recruitment Night",
-        "s-preheader":"Meet ASME members, invite friends, and get involved.",
-        "issue-bar-text":"Social + Recruitment · May 2026",
-        "feat-title":"ASME Mixer and New Member Night",
-        "feat-date":"Friday, May 31st · 7:00 PM",
-        "feat-location":"Ohio Union",
-        "feat-desc":"Bring a friend and meet other mechanical engineering students. We will have food, quick introductions, and low-pressure ways to get involved.",
-        "feat-btn-text":"Invite a Friend",
-        "feat-btn-url":"https://org.osu.edu/asme/join/",
-        "ann-title":"New Members Welcome",
-        "ann-quote":"You do not need prior ASME experience to show up. Come for the people, stay for the projects, events, and professional opportunities.",
-        "ann-author":"ASME OSU Membership Team",
-        "ql1-title":"Join ASME","ql1-sub":"Get connected this semester.","ql1-btn":"Join Now","ql1-url":"https://org.osu.edu/asme/join/",
-        "ql2-title":"Instagram","ql2-sub":"See event reminders.","ql2-btn":"Follow Us","ql2-url":"https://www.instagram.com/asmeohiostate/",
-        "ql3-title":"Calendar","ql3-sub":"Find the next event.","ql3-btn":"See Events","ql3-url":"https://org.osu.edu/asme/calendar/"
-      },
-      events:[
-        {date:"MAY 31",title:"Mixer and New Member Night",time:"7:00 PM",location:"Ohio Union",description:"A casual social for current members, new members, and friends interested in ASME.",accent:"green",showImg:false,imgUrl:"",imgAlt:""},
-        {date:"JUN 5",title:"Officer Interest Chat",time:"5:30 PM",location:"TBD",description:"Ask current officers what leadership roles look like and how to get involved.",accent:"red",showImg:false,imgUrl:"",imgAlt:""}
-      ]
-    }
-    ,endofterm:{
-      activeTheme:"navy",
-      showFeatured:false,showAnnounce:true,showLinks:true,showFeatImg:false,showFeatButton:false,
-      fields:{
-        "s-subject":"ASME OSU — End of Semester Wrap-Up",
-        "s-preheader":"Thanks for an amazing semester. See you next year!",
-        "issue-bar-text":"End of Semester · May 2026",
-        "ann-title":"Thanks for an Amazing Semester",
-        "ann-quote":"From workshops to industry nights, it has been a fantastic semester. We are proud of everything we accomplished together and excited for what is next. Enjoy your break and we will see you in the fall!",
-        "ann-author":"ASME OSU Executive Board",
-        "ql1-title":"Follow Us","ql1-sub":"Stay connected over the summer.","ql1-btn":"Instagram","ql1-url":"https://www.instagram.com/asmeohiostate/",
-        "ql2-title":"Join Next Year","ql2-sub":"Sign up early for fall membership.","ql2-btn":"Join ASME","ql2-url":"https://org.osu.edu/asme/join/",
-        "ql3-title":"Give Feedback","ql3-sub":"Help us improve for next semester.","ql3-btn":"Survey","ql3-url":"https://org.osu.edu/asme/"
-      },
-      events:[
-        {date:"MAY 15",title:"End of Year Social",time:"6:00 PM",location:"TBD — Watch Instagram",description:"Celebrate the end of the semester with food, games, and good company. All members welcome.",accent:"green",showImg:false,imgUrl:"",imgAlt:""},
-        {date:"APR 30",title:"Final GBM of the Semester",time:"6:00 PM",location:"Hitchcock 035",description:"Year-end recap, officer transition preview, and thank-yous from the board.",accent:"red",showImg:false,imgUrl:"",imgAlt:""}
-      ]
-    }
-  };
-  if(templates[key]){backupCurrentDraft("Before loading built-in template");applyTemplateState(templates[key]);}
+  var template=NewsletterStarters.layout(key);
+  if(template){backupCurrentDraft("Before loading built-in template");applyTemplateState(template);}
 }
 
 /* ── DUPLICATE EVENT ── */
@@ -868,10 +723,9 @@ function useEventAsFeatured(id){
   var event=events.find(function(item){return item.id===id;});if(!event)return;
   if(g("feat-title").trim()&&!confirm("Replace the current featured event with this event? The original stays in Upcoming Events."))return;
   mutateDraft("Before replacing featured event",function(){
-    showFeatured=true;featuredPractice=Boolean(event.practice)||/^fictional-/.test(event.sourceEventId||"");
-    var values={"feat-title":event.title,"feat-dateISO":event.dateISO||"","feat-date":[event.date,event.time].filter(Boolean).join(" · "),"feat-location":event.location,"feat-desc":event.description,"feat-btn-text":event.linkText||"Learn More","feat-btn-url":event.linkUrl||"","feat-img-url":event.imgUrl||"","feat-img-alt":event.imgAlt||""};
-    Object.keys(values).forEach(function(key){document.getElementById(key).value=values[key];});
-    showFeatImg=Boolean(event.showImg);showFeatButton=Boolean(event.showLink);applyState(collectState());
+    var featured=featuredFieldsFromEvent(event);
+    showFeatured=true;featuredPractice=featured.practice;setFields(featured.fields);
+    showFeatImg=featured.showFeatImg;showFeatButton=featured.showFeatButton;applyState(collectState());
   });
   switchTabByName("featured");document.getElementById("feat-title").focus();
 }
@@ -936,7 +790,7 @@ function getReadinessChecks(){
   enabledNewsletterImages().forEach(function(image){if(imageLoadResults[image.url]&&!imageLoadResults[image.url].ok)checks.push({ok:false,label:image.label+" could not load",detail:"Check the image URL or choose another image.",tab:image.tab,field:image.field,eventId:image.eventId});});
   var logoHint=NewsletterWorkflows.imageHint(getActiveLogoUrl());
   if(logoHint)checks.push({ok:false,label:"Logo may use a sharing-page URL",detail:logoHint,tab:"settings",field:activeTheme==="light"&&Core.safeUrl(g("s-logo-light"))?"s-logo-light":"s-logo",eventId:null});
-  checks=checks.concat(NewsletterWorkflows.planningChecks(collectState()));
+  checks=checks.concat(NewsletterWorkflows.planningChecks(collectState(),NewsletterWorkflows.chapterToday()));
   enabledNewsletterImages().forEach(function(image){var hint=NewsletterWorkflows.imageHint(image.url);if(hint)checks.push({ok:false,label:image.label+" may use a sharing-page URL",detail:hint,tab:image.tab,field:image.field,eventId:image.eventId});});
   return checks;
 }
@@ -953,13 +807,15 @@ function readinessScore(issues){
   return Math.round(issues.filter(function(item){return item.ok;}).length/issues.length*100);
 }
 function renderReadiness(){
-  var issues=getReadinessChecks(),score=readinessScore(issues),open=issues.filter(function(item){return!item.ok;});
+  var issues=getReadinessChecks(),score=readinessScore(issues),open=issues.filter(function(item){return!item.ok;}),blocking=NewsletterReadiness.blockers(issues);
+  open=blocking.concat(open.filter(function(item){return item.severity!=="blocker";}));
+  var starterNotice=document.getElementById("starter-notice");if(starterNotice)starterNotice.hidden=!issues.some(function(item){return !item.ok&&/still has sample text/.test(item.label);});
   var scoreEl=document.getElementById("readiness-score"),fill=document.getElementById("readiness-fill"),summary=document.getElementById("readiness-summary");
   if(scoreEl)scoreEl.textContent=score+"%";
   document.getElementById("mobile-readiness-count").textContent=open.length?open.length+" to review":"Ready";
   document.getElementById("mobile-readiness").setAttribute("aria-label",score+"% of readiness checks passed. "+(open.length?open.length+" items to review":"All readiness checks pass")+". Open checklist");
-  document.getElementById("readiness-count").textContent=open.length?open.length+" to review":"All checks passed";
-  var state=open.length?"review":"ready",card=document.querySelector(".readiness-card"),track=document.querySelector(".readiness-track");
+  document.getElementById("readiness-count").textContent=blocking.length?blocking.length+" must fix"+(open.length>blocking.length?" · "+(open.length-blocking.length)+" to review":""):open.length?open.length+" to review":"All checks passed";
+  var state=blocking.length?"blocked":open.length?"review":"ready",card=document.querySelector(".readiness-card"),track=document.querySelector(".readiness-track");
   if(card)card.dataset.state=state;
   document.getElementById("mobile-readiness").dataset.state=state;
   if(track){track.setAttribute("aria-valuenow",String(score));track.setAttribute("aria-valuetext",score+"% of readiness checks passed. "+(open.length?open.length+" items to review":"All checks passed"));}
@@ -977,12 +833,17 @@ function showReadinessChecklist(copyMode){
   function checkRow(i,index){
     return '<div class="checklist-item '+(i.ok?'check-passed':'check-warning')+'"><span class="check-icon" aria-hidden="true">'+(i.ok?"✓":"!")+'</span><div class="check-label">'+escHtml(i.label)+(i.detail&&!i.ok?'<small>'+escHtml(i.detail)+'</small>':'')+'</div>'+(!i.ok?'<button class="btn btn-ghost btn-sm" onclick="fixReadiness('+index+')">Fix</button>':'')+'</div>';
   }
-  var warnings=[],passed=[];
-  issues.forEach(function(i,index){(i.ok?passed:warnings).push(checkRow(i,index));});
-  el.innerHTML=warnings.join("")+(passed.length?'<details class="passed-checks"><summary>'+passed.length+' checks passed</summary>'+passed.join("")+'</details>':'');
+  var blockers=[],warnings=[],passed=[];
+  issues.forEach(function(i,index){(i.ok?passed:i.severity==="blocker"?blockers:warnings).push(checkRow(i,index));});
+  el.innerHTML=(blockers.length?'<h3 class="checklist-group blocker-group">Must fix before sending</h3>'+blockers.join(""):'')+
+    (warnings.length&&blockers.length?'<h3 class="checklist-group">Worth a look</h3>':'')+warnings.join("")+
+    (passed.length?'<details class="passed-checks"><summary>'+passed.length+' checks passed</summary>'+passed.join("")+'</details>':'');
+  warnings=warnings.concat(blockers);
   document.getElementById("checklist-title").textContent=copyMode?"Copy to Brevo":"Newsletter Readiness";
-  document.getElementById("checklist-subtitle").textContent=warnings.length?warnings.length+" item"+(warnings.length===1?"":"s")+" to review. You can still copy while finishing your draft.":"All content checks passed. Send yourself a test before sending to members.";
-  document.getElementById("checklist-primary").textContent=copyMode?"Copy HTML":"Close";
+  document.getElementById("checklist-subtitle").textContent=blockers.length?blockers.length+" item"+(blockers.length===1?"":"s")+" must be fixed before members receive this issue"+(copyMode?". You can still copy a draft for testing.":"."):warnings.length?warnings.length+" item"+(warnings.length===1?"":"s")+" to review. You can still copy while finishing your draft.":"All content checks passed. Send yourself a test before sending to members.";
+  var primary=document.getElementById("checklist-primary");
+  primary.hidden=!copyMode;primary.dataset.blocked=blockers.length?"true":"false";
+  primary.textContent=blockers.length?"Copy anyway":"Copy HTML";
   document.getElementById("checklist-brevo").hidden=!copyMode;
   document.getElementById("checklist-html-step").hidden=!copyMode;
   document.getElementById("checklist-back").textContent="Back to editing";
@@ -1087,6 +948,9 @@ function doCopy(){
 /* ── NEW ISSUE ── */
 function confirmNewIssue(){
   if(!confirm("Start a fresh issue? This will clear the current draft. Your saved templates will stay.")) return;
+  startBlankIssue();
+}
+function startBlankIssue(){
   backupCurrentDraft("Before starting new issue");
   // The replacement draft is autosaved below; do not remove the last saved copy first.
   // Reset to defaults
@@ -1103,7 +967,7 @@ function confirmNewIssue(){
     "feat-btn-text":"RSVP Now","feat-btn-url":"https://org.osu.edu/asme/calendar/",
     "ann-title":"From the Board","ann-quote":"","ann-author":"",
     "issue-bar-text":"Biweekly Newsletter · "+new Date().toLocaleDateString('en-US',{month:'long',year:'numeric'}),
-    "s-subject":"","s-preheader":"","s-send-date":"","s-issue-from":"","s-issue-through":"","feat-dateISO":""
+    "s-subject":"","s-preheader":"","s-send-date":"","s-issue-from":"","s-issue-through":"","feat-dateISO":"","ann-confirmed-for":""
   };
   Object.keys(blanks).forEach(function(k){var el=document.getElementById(k);if(el)el.value=blanks[k];});
   applyOrganizationDefaults(getOrganizationDefaults());
