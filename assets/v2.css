@@ -1,0 +1,29 @@
+/* Newsletter Builder v2 additions. Loaded after hub-theme.css. */
+
+/* Readiness: blockers outrank suggestions */
+#editor .readiness-card[data-state='blocked'] { --readiness-ink: var(--danger-ink); --readiness-line: var(--danger-line); --readiness-bg: var(--danger-bg); }
+#mobile-readiness[data-state='blocked'] { color: var(--danger-ink); background: var(--danger-bg); border-color: var(--danger-line); }
+.checklist-group { margin: 4px 0 8px; font: 700 12px/1.4 var(--font-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-muted); }
+.checklist-group.blocker-group { color: var(--danger-ink); }
+.checklist-group + .checklist-item { margin-top: 0; }
+#checklist-items .checklist-item + .checklist-group { margin-top: 16px; }
+#checklist-primary[data-blocked='true'] { background: transparent; color: var(--danger-ink); border: 1px solid var(--danger-line); }
+
+/* Sample-content notice */
+.starter-notice { display: grid; gap: 8px; margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--danger-line); border-radius: 10px; background: var(--danger-bg); color: var(--danger-ink); font: 13px/1.45 var(--font-ui); }
+.starter-notice[hidden] { display: none; }
+.starter-notice .btn { justify-self: start; }
+
+/* Announcement confirmation */
+.announce-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; padding: 10px 12px; border: 1px solid var(--warning-line); border-radius: 8px; background: var(--warning-bg); }
+.announce-confirm[hidden] { display: none; }
+.announce-confirm p { margin: 0; color: var(--warning-ink); flex: 1 1 200px; }
+
+/* Auto-fill and New issue dialogs */
+.prepare-group-label { margin: 14px 0 6px; font: 700 12px/1.4 var(--font-ui); letter-spacing: .05em; text-transform: uppercase; color: var(--ink-muted); }
+.prepare-group-label span { display: block; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.choice-group { border: 0; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
+.choice-group .calendar-select { align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--line, #d9dfe5); border-radius: 8px; }
+.choice-group .calendar-select span { display: grid; gap: 2px; }
+.choice-group small { color: var(--ink-muted); font-size: 12px; }
+#next-issue-modal [hidden] { display: none !important; }

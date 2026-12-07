@@ -11,19 +11,37 @@
     var host=url.hostname.toLowerCase(),share=host==='docs.google.com'||(host==='drive.google.com'&&!/^\/uc(?:\/|$)/.test(url.pathname))||((host==='dropbox.com'||host==='www.dropbox.com')&&url.searchParams.get('raw')!=='1');
     return share?'This may be a sharing page rather than a direct image. Use an image URL from Brevo’s image library or the chapter website; check a test email before sending.':'';
   }
-  function planningChecks(state){
-    var f=state.fields||{},send=day(f['s-send-date']),from=day(f['s-issue-from']),through=day(f['s-issue-through']),checks=[];
-    function add(label,detail,tab,field,eventId){checks.push({ok:false,label:label,detail:detail,tab:tab,field:field,eventId:eventId==null?null:eventId});}
+  function daysBetween(a,b){return Math.round((Date.parse(b+'T12:00:00Z')-Date.parse(a+'T12:00:00Z'))/864e5);}
+  // Read a calendar date from display wording such as "Friday, May 29th · 6 PM" near a reference day.
+  function inferDate(label,reference){
+    var ref=day(reference);if(!ref)return '';
+    var result=Core.dateConsistency(label,'',Number(ref.slice(0,4)));if(!result)return '';
+    var iso=result.dateISO;
+    if(!/\b[12]\d{3}\b/.test(String(label))&&daysBetween(ref,iso)<-60){var next=day(String(Number(iso.slice(0,4))+1)+iso.slice(4));if(next&&daysBetween(ref,next)<=90)iso=next;}
+    return iso;
+  }
+  function planningChecks(state,today){
+    var f=state.fields||{},send=day(f['s-send-date']),from=day(f['s-issue-from']),through=day(f['s-issue-through']),now=day(today),checks=[];
+    function add(label,detail,tab,field,eventId,severity){checks.push({ok:false,label:label,detail:detail,tab:tab,field:field,eventId:eventId==null?null:eventId,severity:severity||'warning'});}
     var validRange=!from||!through||from<=through;
     if(!validRange)add('Issue dates are out of order','Choose a Through date on or after From.','settings','s-issue-through');
-    if(!send&&!from&&!through)return checks;
+    var planned=Boolean(send||from||through),reference=send||from||now;
+    if(!reference)return checks;
     (state.events||[]).forEach(function(e,index){
-      var start=day(e.dateISO),end=eventEnd(e);
-      if(!start){add('Event '+(index+1)+' date needs confirmation','Add its calendar date to check it against the planned issue. The displayed date is unchanged.','events','event-'+e.id+'-dateISO',e.id);return;}
-      if(send&&end<send)add('Event '+(index+1)+' ends before the planned send date','Review this event or adjust the planned send date.','events','event-'+e.id+'-dateISO',e.id);
+      var start=day(e.dateISO)||inferDate(e.date,reference),end=day(e.dateISO)?eventEnd(e):start;
+      if(!start){if(planned)add('Event '+(index+1)+' date needs confirmation','Add its calendar date to check it against the planned issue. The displayed date is unchanged.','events','event-'+e.id+'-dateISO',e.id);return;}
+      if(send&&end<send)add('Event '+(index+1)+' ends before the planned send date','Review this event or adjust the planned send date.','events','event-'+e.id+'-dateISO',e.id,'blocker');
+      else if(!planned&&end<now)add('Event '+(index+1)+' already happened','It was on '+start+'. Remove it or replace it with an upcoming event.','events','event-'+e.id+'-dateISO',e.id,'blocker');
       else if(validRange&&((from&&end<from)||(through&&start>through)))add('Event '+(index+1)+' is outside the issue dates','Review the event or adjust this issue’s optional date range.','events','event-'+e.id+'-dateISO',e.id);
     });
-    if(state.showFeatured){var featured=day(f['feat-dateISO']);if(!featured)add('Confirm the featured event date','Add its calendar date to check it against this issue.','featured','feat-dateISO');else if(send&&featured<send)add('Featured event starts before the planned send date','Confirm whether this highlight is still appropriate.','featured','feat-dateISO');}
+    if(state.showFeatured){
+      var featured=day(f['feat-dateISO'])||inferDate(f['feat-date'],reference);
+      if(!featured){if(planned)add('Confirm the featured event date','Add its calendar date to check it against this issue.','featured','feat-dateISO');}
+      else if(featured<reference)add('Featured event date has passed','It was on '+featured+'. '+'Choose a current highlight or turn Featured off.','featured','feat-title',null,'blocker');
+      else if(through&&validRange&&featured>through)add('Featured event is after this issue’s dates','Confirm it belongs in this issue.','featured','feat-dateISO');
+    }
+    var issueKey=from||send;
+    if(state.showAnnounce&&issueKey&&day(f['ann-confirmed-for'])!==issueKey)add('Confirm the board message is still current','Edit it, or choose Still current in Announcement. Messages carry over between issues.','announce','ann-quote');
     return checks;
   }
   function issueWindow(start){
@@ -36,15 +54,28 @@
       .filter(function(item){return item.event.dateISO<=range.through&&eventEnd(item.event)>=range.from;})
       .sort(function(a,b){return Date.parse(a.source.start)-Date.parse(b.source.start);}).map(function(item){return item.source;});
   }
-  function issueSuggestions(sources,start){
+  function plainTitle(source){return String(source&&source.title||'Chapter event').replace(/\s+/g,' ').trim().replace(/^ASME(?: OSU)?[\s:–—-]+/i,'');}
+  function sourceWeekday(source,long){var date=new Date(source&&source.start);if(Number.isNaN(date.getTime()))return '';return date.toLocaleDateString('en-US',{weekday:long?'long':'short',timeZone:source.allDay?'UTC':'America/New_York'});}
+  function sourceShortDate(source){var date=new Date(source&&source.start);if(Number.isNaN(date.getTime()))return '';return date.toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:source.allDay?'UTC':'America/New_York'});}
+  function clip(text,limit){return text.length>limit?text.slice(0,Math.max(1,limit-1)).trimEnd()+'…':text;}
+  // Lead with the highlight, then count the rest; university dates never headline an ASME email.
+  function issueSuggestions(sources,start,featured){
     var range=issueWindow(start),from=new Date(range.from+'T12:00:00Z'),through=new Date(range.through+'T12:00:00Z');
     function fmt(date,options){return date.toLocaleDateString('en-US',Object.assign({timeZone:'UTC'},options));}
     var sameYear=from.getUTCFullYear()===through.getUTCFullYear(),sameMonth=sameYear&&from.getUTCMonth()===through.getUTCMonth();
     var label=sameMonth?fmt(from,{month:'short',day:'numeric'})+'–'+through.getUTCDate()+', '+through.getUTCFullYear():fmt(from,{month:'short',day:'numeric',year:sameYear?undefined:'numeric'})+'–'+fmt(through,{month:'short',day:'numeric',year:'numeric'});
-    var titles=sources.slice().sort(function(a,b){return Number(/^ASME\b/i.test(b.title||''))-Number(/^ASME\b/i.test(a.title||''));}).map(function(e){return String(e.title||'Chapter event').replace(/\s+/g,' ').trim().replace(/^ASME(?: OSU)?[\s:–—-]+/i,'');});
-    var subject=titles.length?'ASME OSU: '+titles.slice(0,2).join(' + ')+(titles.length>2?' + '+(titles.length-2)+' more':''):'ASME OSU: Upcoming events · '+label;
-    if(subject.length>65){var suffix=titles.length>1?' + '+(titles.length-1)+' more':'';var limit=65-10-suffix.length;subject='ASME OSU: '+(titles[0].length>limit?titles[0].slice(0,limit-1).trimEnd()+'…':titles[0])+suffix;}
-    return {subject:subject,issueBar:'Biweekly Newsletter · '+label,from:range.from,through:range.through};
+    var chapter=sources.filter(function(e){return Core.eventCategory(e)==='chapter';}),pool=chapter.length?chapter:sources;
+    var lead=featured&&pool.indexOf(featured)>=0?featured:pool[0],rest=pool.filter(function(e){return e!==lead;});
+    var subject,preheader;
+    if(!lead){subject='ASME OSU: Upcoming events · '+label;preheader='What’s coming up with ASME at Ohio State.';}
+    else{
+      var day=sourceWeekday(lead,rest.length===0),suffix=(day?' '+(rest.length?day:'on '+day):'')+(rest.length?' + '+rest.length+' more event'+(rest.length===1?'':'s'):'');
+      subject=clip(plainTitle(lead),65-suffix.length)+suffix;
+      var parts=pool.slice(0,4).map(function(e){var when=sourceShortDate(e);return plainTitle(e)+(when?' ('+when+')':'');}),text='';
+      for(var i=0;i<parts.length;i++){var next=text?text+' · '+parts[i]:parts[i];if(next.length>100)break;text=next;}
+      preheader=text||clip(plainTitle(lead),100);
+    }
+    return {subject:subject,preheader:preheader,issueBar:'Biweekly Newsletter · '+label,from:range.from,through:range.through};
   }
   function nextIssue(state,dates){
     var next=Core.sanitizeState(state),f=next.fields,send=day(dates.send),from=day(dates.from),through=day(dates.through);
@@ -74,7 +105,7 @@
   }
   // This compact fingerprint is for local copy-status feedback, not security.
   function fingerprint(html){var a=2166136261,b=5381;for(var i=0;i<html.length;i++){a=Math.imul(a^html.charCodeAt(i),16777619);b=Math.imul(b,33)^html.charCodeAt(i);}return html.length+':'+(a>>>0).toString(16)+':'+(b>>>0).toString(16);}
-  global.NewsletterWorkflows={issueWindow:issueWindow,windowEvents:windowEvents,issueSuggestions:issueSuggestions,day:day,chapterToday:chapterToday,addDays:addDays,eventEnd:eventEnd,imageHint:imageHint,planningChecks:planningChecks,nextIssue:nextIssue,digest:digest,fingerprint:fingerprint};
+  global.NewsletterWorkflows={issueWindow:issueWindow,windowEvents:windowEvents,issueSuggestions:issueSuggestions,day:day,chapterToday:chapterToday,addDays:addDays,eventEnd:eventEnd,imageHint:imageHint,planningChecks:planningChecks,inferDate:inferDate,nextIssue:nextIssue,digest:digest,fingerprint:fingerprint};
 })(typeof window!=='undefined'?window:globalThis);
 
 var htmlCopyRecord=null;
@@ -93,7 +124,7 @@ function syncHTMLCopyStatus(){
   var record=readHTMLCopyRecord(),changed=record&&record.signature!==NewsletterWorkflows.fingerprint(generateHTML());
   line.textContent=!record?'Copy HTML last, after pasting the subject and inbox preview.':changed?'Edited since you last copied HTML. Copy the updated HTML before pasting into Brevo.':'HTML unchanged since you copied '+new Date(record.at).toLocaleString()+'.';
   line.classList.toggle('copy-is-stale',Boolean(changed));
-  button.textContent=changed?'Copy updated HTML':'Copy HTML';
+  button.textContent=changed?'Copy updated HTML':button.dataset.blocked==='true'?'Copy anyway':'Copy HTML';
 }
 function syncWorkflowHints(){
   document.querySelectorAll('[data-image-hint]').forEach(function(note){var input=document.getElementById(note.dataset.imageHint),message=input?NewsletterWorkflows.imageHint(input.value):'';note.textContent=message;note.hidden=!message;});
@@ -110,17 +141,24 @@ function rememberWorkflowFocus(){var active=document.activeElement,menu=active&&
 function openNextIssue(){
   var W=NewsletterWorkflows,today=W.chapterToday(),last=W.day(g('s-send-date')),send=last?W.addDays(last,14):today;if(send<today)send=today;
   document.getElementById('next-send').value=send;document.getElementById('next-from').value=send;document.getElementById('next-through').value=W.addDays(send,13);
+  var mode=document.querySelector('input[name="new-issue-mode"][value="continue"]');if(mode)mode.checked=true;
   rememberWorkflowFocus();document.getElementById('next-issue-modal').classList.add('open');previewNextIssue();document.getElementById('next-send').focus();
 }
 function closeNextIssue(){document.getElementById('next-issue-modal').classList.remove('open');if(lastFocusedBeforeModal)lastFocusedBeforeModal.focus();}
 function nextIssueDates(){return{send:g('next-send'),from:g('next-from'),through:g('next-through')};}
+function newIssueMode(){var checked=document.querySelector('input[name="new-issue-mode"]:checked');return checked?checked.value:'continue';}
 function previewNextIssue(){
+  var blank=newIssueMode()==='blank';
+  document.querySelectorAll('#next-issue-modal .workflow-body > .field, #next-issue-modal .workflow-body > .field-row').forEach(function(node){node.hidden=blank;});
+  document.getElementById('next-issue-apply').textContent=blank?'Start blank issue':'Create next issue';
+  if(blank){document.getElementById('next-issue-summary').textContent='The current issue is saved for Undo, then the editor starts empty with your organization defaults.';document.getElementById('next-issue-apply').disabled=false;return;}
   try{var next=NewsletterWorkflows.nextIssue(collectState(),nextIssueDates()),unknown=next.events.filter(function(e){return !NewsletterWorkflows.day(e.dateISO);}).length;
     document.getElementById('next-issue-summary').textContent=(events.length-next.events.length)+' dated event(s) removed; '+next.events.length+' retained'+(unknown?' ('+unknown+' without a calendar date; review these)':'')+'. Branding, design and quick links stay. Subject and featured content are cleared; the announcement is kept but switched off for review. A recovery copy of your current issue is saved before applying.';
     document.getElementById('next-issue-apply').disabled=false;
   }catch(error){document.getElementById('next-issue-summary').textContent=error.message;document.getElementById('next-issue-apply').disabled=true;}
 }
 function startNextIssue(){
+  if(newIssueMode()==='blank'){closeNextIssue();startBlankIssue();return;}
   try{var next=NewsletterWorkflows.nextIssue(collectState(),nextIssueDates());if(!backupCurrentDraft('Before starting next issue')){document.getElementById('next-issue-summary').textContent='Could not save a recovery copy. Export a draft backup or free browser storage before starting the next issue.';return;}applyState(next);document.getElementById('edit-feedback').hidden=false;document.getElementById('edit-feedback-text').textContent='Next issue created. Previous draft saved for Undo.';closeNextIssue();setWorkspaceView('edit');switchTabByName('settings');document.getElementById('s-subject').focus();}
   catch(error){document.getElementById('next-issue-summary').textContent=error.message;}
 }
@@ -131,14 +169,15 @@ function closeChatDigest(){document.getElementById('chat-digest-modal').classLis
 function copyChatDigest(){copyTextSafely(g('chat-digest-text'),function(){document.getElementById('chat-digest-status').textContent='Event digest copied. Paste and review it in your chat app; nothing was sent.';},function(){document.getElementById('chat-digest-status').textContent='Could not copy. Select the message text and copy it manually.';});}
 
 
-var prepareIssueSources=[],prepareIssueSelected=new Set(),prepareIssueBase='',prepareIssueGeneration=0,prepareIssueSuggested={subject:'',issueBar:''};
+var prepareIssueSources=[],prepareIssueSelected=new Set(),prepareIssueBase='',prepareIssueGeneration=0,prepareIssueSuggested={subject:'',preheader:'',issueBar:''},prepareFeaturedTouched=false;
 async function openPrepareIssue(){
   rememberWorkflowFocus();var generation=++prepareIssueGeneration;
-  prepareIssueBase=JSON.stringify(collectState());prepareIssueSources=[];prepareIssueSelected.clear();prepareIssueSuggested={subject:'',issueBar:''};
+  prepareIssueBase=JSON.stringify(collectState());prepareIssueSources=[];prepareIssueSelected.clear();prepareIssueSuggested={subject:'',preheader:'',issueBar:''};prepareFeaturedTouched=false;
   var today=NewsletterWorkflows.chapterToday(),saved=NewsletterWorkflows.day(g('s-send-date'));
   document.getElementById('prepare-start').value=saved&&saved>=today?saved:today;
-  document.getElementById('prepare-subject').value='';document.getElementById('prepare-issue-bar').value='';
+  ['prepare-subject','prepare-preheader','prepare-issue-bar'].forEach(function(id){document.getElementById(id).value='';});
   document.getElementById('prepare-keep-events').checked=false;
+  document.getElementById('prepare-announce').value='review';
   document.getElementById('prepare-issue-modal').classList.add('open');
   document.getElementById('prepare-start').focus();
   document.getElementById('prepare-events').textContent='Loading calendar events…';document.getElementById('prepare-apply').disabled=true;
@@ -147,48 +186,88 @@ async function openPrepareIssue(){
   refreshPrepareIssue();
 }
 function closePrepareIssue(){prepareIssueGeneration++;document.getElementById('prepare-issue-modal').classList.remove('open');if(lastFocusedBeforeModal)lastFocusedBeforeModal.focus();}
+function prepareEventRow(source,index,checked){
+  var info=calendarDateParts(source),imported=findImportedEventForCalendar(source);
+  return '<label class="prepare-event"><input type="checkbox"'+(checked?' checked':'')+' data-prepare-index="'+index+'" onchange="selectPrepareEvent('+index+',this.checked)"><span><strong>'+escHtml(source.title)+'</strong><small>'+escHtml(info.date+' · '+info.time)+(imported?' · Current newsletter copy kept':'')+'</small></span></label>';
+}
 function refreshPrepareIssue(){
   try{
     prepareIssueSources=NewsletterWorkflows.windowEvents(calendarAllEvents,g('prepare-start'),calendarTimeZone);
-    prepareIssueSelected=new Set(prepareIssueSources.map(function(e){return e.id;}));
-    document.getElementById('prepare-events').innerHTML=prepareIssueSources.length?prepareIssueSources.map(function(source,index){
-      var info=calendarDateParts(source),imported=findImportedEventForCalendar(source);
-      return '<label class="prepare-event"><input type="checkbox" checked data-prepare-index="'+index+'" onchange="selectPrepareEvent('+index+',this.checked)"><span><strong>'+escHtml(source.title)+'</strong><small>'+escHtml(info.date+' · '+info.time)+(imported?' · Current newsletter copy kept':'')+'</small></span></label>';
-    }).join(''):'<p class="calendar-status">No events found in this two-week window. Choose another start date or refresh Calendar.</p>';
+    prepareFeaturedTouched=false;
+    var chapter=[],university=[];
+    prepareIssueSources.forEach(function(source,index){(Core.eventCategory(source)==='university'?university:chapter).push(index);});
+    prepareIssueSelected=new Set(chapter.map(function(index){return prepareIssueSources[index].id;}));
+    document.getElementById('prepare-events').innerHTML=prepareIssueSources.length?
+      chapter.map(function(index){return prepareEventRow(prepareIssueSources[index],index,true);}).join('')+
+      (university.length?'<p class="prepare-group-label">Ohio State dates <span>Not selected — tick one only if members need it</span></p>'+university.map(function(index){return prepareEventRow(prepareIssueSources[index],index,false);}).join(''):''):
+      '<p class="calendar-status">No events found in this two-week window. Choose another start date or refresh Calendar.</p>';
     updatePrepareIssue();
   }catch(error){document.getElementById('prepare-summary').textContent=error.message;document.getElementById('prepare-apply').disabled=true;}
 }
 function selectPrepareEvent(index,checked){var source=prepareIssueSources[index];if(!source)return;if(checked)prepareIssueSelected.add(source.id);else prepareIssueSelected.delete(source.id);updatePrepareIssue();}
+function currentFeaturedInWindow(from,through){
+  if(!showFeatured||!g('feat-title').trim())return false;
+  var date=NewsletterWorkflows.day(g('feat-dateISO'))||NewsletterWorkflows.inferDate(g('feat-date'),from);
+  return Boolean(date&&date>=from&&date<=through);
+}
+function syncPrepareFeatured(selected,range){
+  var select=document.getElementById('prepare-featured'),previous=select.value;
+  var options=selected.map(function(source){return {value:'event:'+source.id,label:source.title};});
+  if(showFeatured&&g('feat-title').trim())options.push({value:'keep',label:'Keep current: '+g('feat-title').trim()});
+  options.push({value:'none',label:'No featured event'});
+  select.innerHTML=options.map(function(option){return '<option value="'+escHtml(option.value)+'">'+escHtml(option.label)+'</option>';}).join('');
+  var values=options.map(function(option){return option.value;});
+  if(prepareFeaturedTouched&&values.indexOf(previous)>=0){select.value=previous;return;}
+  var tagged=selected.find(function(source){return source.featured;}),chapter=selected.find(function(source){return Core.eventCategory(source)==='chapter';});
+  select.value=currentFeaturedInWindow(range.from,range.through)?'keep':tagged?'event:'+tagged.id:chapter?'event:'+chapter.id:'none';
+}
+function preparedFeaturedSource(selected){
+  var value=document.getElementById('prepare-featured').value;
+  return value.indexOf('event:')===0?selected.find(function(source){return 'event:'+source.id===value;})||null:null;
+}
 function updatePrepareIssue(){
-  var selected=prepareIssueSources.filter(function(e){return prepareIssueSelected.has(e.id);}),suggestion=NewsletterWorkflows.issueSuggestions(selected,g('prepare-start'));
-  var subject=document.getElementById('prepare-subject'),issue=document.getElementById('prepare-issue-bar');
-  if(!subject.value||subject.value===prepareIssueSuggested.subject)subject.value=suggestion.subject;
-  if(!issue.value||issue.value===prepareIssueSuggested.issueBar)issue.value=suggestion.issueBar;
+  var selected=prepareIssueSources.filter(function(e){return prepareIssueSelected.has(e.id);}),range;
+  try{range=NewsletterWorkflows.issueWindow(g('prepare-start'));}catch(error){range={from:'',through:''};}
+  syncPrepareFeatured(selected,range);
+  var suggestion=NewsletterWorkflows.issueSuggestions(selected,g('prepare-start'),preparedFeaturedSource(selected));
+  [['prepare-subject','subject'],['prepare-preheader','preheader'],['prepare-issue-bar','issueBar']].forEach(function(pair){
+    var input=document.getElementById(pair[0]);if(!input.value||input.value===prepareIssueSuggested[pair[1]])input.value=suggestion[pair[1]];
+  });
   prepareIssueSuggested=suggestion;
   var from=Date.parse(suggestion.from+'T12:00:00Z'),through=Date.parse(suggestion.through+'T12:00:00Z'),feed=calendarCurrentFeed||{},coverageFrom=Date.parse(feed.windowStart),coverageThrough=Date.parse(feed.windowEnd);
   var warning=calendarIsFictional?'Practice calendar: these are fictional events. ':(!calendarFeedLoaded?'Calendar could not be verified. ':Number.isFinite(coverageFrom)&&Number.isFinite(coverageThrough)&&(from<coverageFrom||through>=coverageThrough)?'Some dates are outside the saved calendar’s coverage. ':'');
+  var featuredChoice=document.getElementById('prepare-featured').value;
   document.getElementById('prepare-window').textContent=suggestion.issueBar.replace('Biweekly Newsletter · ','')+' · 14 days';
-  document.getElementById('prepare-summary').textContent=warning+selected.length+' event'+(selected.length===1?'':'s')+' selected. '+(document.getElementById('prepare-keep-events').checked?'Other current events stay.':'The current event list will be replaced.')+' Undo restores this draft.';
+  document.getElementById('prepare-summary').textContent=warning+selected.length+' event'+(selected.length===1?'':'s')+' selected. '+(document.getElementById('prepare-keep-events').checked?'Other current events stay.':'The current event list will be replaced.')+(featuredChoice==='none'?' Featured is turned off.':featuredChoice==='keep'?' Featured stays as it is.':' Featured uses the chosen event.')+' Undo restores this draft.';
   document.getElementById('prepare-summary').classList.toggle('copy-is-stale',Boolean(warning));
   var button=document.getElementById('prepare-apply');button.textContent='Fill issue ('+selected.length+' event'+(selected.length===1?'':'s')+')';button.disabled=!selected.length;
+}
+function featuredFieldsFromEvent(event){
+  return {fields:{"feat-title":event.title,"feat-dateISO":event.dateISO||"","feat-date":[event.date,event.time].filter(Boolean).join(" · "),"feat-location":event.location,"feat-desc":event.description,"feat-btn-text":event.linkText||"Learn More","feat-btn-url":event.linkUrl||"","feat-img-url":event.imgUrl||"","feat-img-alt":event.imgAlt||""},
+    showFeatImg:Boolean(event.showImg),showFeatButton:Boolean(event.showLink),practice:Core.isPracticeEvent(event)};
 }
 function applyPreparedIssue(){
   var summary=document.getElementById('prepare-summary');
   if(JSON.stringify(collectState())!==prepareIssueBase){summary.textContent='The draft changed while this review was open. Close and reopen Auto-fill issue to use the latest draft.';return;}
   var selected=prepareIssueSources.filter(function(e){return prepareIssueSelected.has(e.id);});if(!selected.length)return;
-  var subject=g('prepare-subject').trim(),issueBar=g('prepare-issue-bar').trim();
+  var subject=g('prepare-subject').trim(),preheader=g('prepare-preheader').trim(),issueBar=g('prepare-issue-bar').trim();
   if(!subject||!issueBar){summary.textContent='Add a subject line and newsletter date before filling the issue.';document.getElementById(!subject?'prepare-subject':'prepare-issue-bar').focus();return;}
   if(!backupCurrentDraft('Before preparing issue')){summary.textContent='Could not save a recovery copy. Export a draft backup or free browser storage before filling the issue.';return;}
   try{
-    var state=Core.sanitizeState(collectState()),current=state.events,chosen=[],ids=new Set();
+    var state=Core.sanitizeState(collectState()),current=state.events,chosen=[],ids=new Set(),bySource={};
     selected.forEach(function(source){var match=findImportedEventForCalendar(source),event=match?current.find(function(e){return e.id===match.id;}):null;
       if(!event){var id=Core.nextEventId(current.concat(chosen),100);event=Core.calendarEventToNewsletter(Object.assign({},source,{url:calendarIsFictional?'':source.url||calendarSourceUrl,practice:calendarIsFictional||source.practice}),id,calendarTimeZone);}
+      bySource[source.id]=event;
       if(!ids.has(event.id)){chosen.push(event);ids.add(event.id);}
     });
     if(document.getElementById('prepare-keep-events').checked)chosen=chosen.concat(current.filter(function(e){return !ids.has(e.id);}));
     if(autoSortEvents)chosen=chosen.map(function(e,i){return{event:e,index:i};}).sort(function(a,b){var difference=eventDateValue(a.event)-eventDateValue(b.event);return Number.isNaN(difference)||difference===0?a.index-b.index:difference;}).map(function(item){return item.event;});
-    state.events=chosen;state.fields['s-subject']=subject;state.fields['issue-bar-text']=issueBar;
+    state.events=chosen;state.fields['s-subject']=subject;state.fields['s-preheader']=preheader;state.fields['issue-bar-text']=issueBar;
     state.fields['s-send-date']=prepareIssueSuggested.from;state.fields['s-issue-from']=prepareIssueSuggested.from;state.fields['s-issue-through']=prepareIssueSuggested.through;
+    var featuredSource=preparedFeaturedSource(selected),choice=document.getElementById('prepare-featured').value;
+    if(featuredSource){var featured=featuredFieldsFromEvent(bySource[featuredSource.id]);Object.assign(state.fields,featured.fields);state.showFeatured=true;state.showFeatImg=featured.showFeatImg;state.showFeatButton=featured.showFeatButton;state.featuredPractice=featured.practice;}
+    else if(choice==='none')state.showFeatured=false;
+    if(document.getElementById('prepare-announce').value==='off')state.showAnnounce=false;
     applyState(state);calendarSelected.clear();renderCalendarList();
     document.getElementById('edit-feedback').hidden=false;document.getElementById('edit-feedback-text').textContent='Issue prepared with '+selected.length+' selected calendar event'+(selected.length===1?'':'s')+'. Review the other sections before copying.';
     closePrepareIssue();setWorkspaceView('edit');switchTabByName('events');document.getElementById('event-count').focus();

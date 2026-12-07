@@ -35,10 +35,11 @@ test('warnings precede collapsed passed checks and Fix still targets the origina
   const d=w.document,list=d.getElementById('checklist-items'),passed=list.querySelector('.passed-checks');
   assert.equal(passed.open,false);assert.match(passed.querySelector('summary').textContent,/checks passed/);
   assert.equal(list.lastElementChild,passed);
-  assert.ok(list.firstElementChild.querySelector('button'));
-  const checks=w.getReadinessChecks(),first=checks.findIndex(c=>!c.ok);
-  assert.equal(list.firstElementChild.querySelector('button').getAttribute('onclick'),'fixReadiness('+first+')');
-  list.firstElementChild.querySelector('button').click();
+  const firstRow=list.querySelector('.check-warning');assert.ok(firstRow.querySelector('button'));
+  const checks=w.getReadinessChecks(),first=checks.findIndex(c=>!c.ok&&c.severity==='blocker');
+  assert.match(list.firstElementChild.textContent,/Must fix before sending/,'blockers are grouped first');
+  assert.equal(firstRow.querySelector('button').getAttribute('onclick'),'fixReadiness('+first+')');
+  firstRow.querySelector('button').click();
   assert.equal(d.activeElement.id,checks[first].field);await tick();
  }finally{w.close();}
 });

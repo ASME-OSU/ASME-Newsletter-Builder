@@ -16,8 +16,8 @@
     var fields = state.fields || {}, events = Array.isArray(state.events) ? state.events : [], issues = [];
     var safeUrl = context.safeUrl || global.NewsletterCore.safeUrl;
     function field(id) { return text(fields[id]); }
-    function add(ok, label, detail, tab, target, eventId) {
-      issues.push({ ok: Boolean(ok), label: label, detail: detail || "", tab: tab || "events", field: target || "", eventId: eventId == null ? null : eventId });
+    function add(ok, label, detail, tab, target, eventId, severity) {
+      issues.push({ ok: Boolean(ok), label: label, detail: detail || "", tab: tab || "events", field: target || "", eventId: eventId == null ? null : eventId, severity: ok ? "" : severity || "warning" });
     }
     function eventField(event, key) { return "event-" + event.id + "-" + key; }
     var years=Array.from(new Set(field("issue-bar-text").match(/\b[12]\d{3}\b/g)||[]));
@@ -31,7 +31,7 @@
     var activeLogo = context.activeLogo;
     add(Boolean(activeLogo), activeLogo ? "Logo URL looks valid" : "Logo URL is missing or invalid", activeLogo ? "" : "Use an https:// image URL in Settings.", "settings", "s-logo");
     var subject = field("s-subject"), preheader = field("s-preheader");
-    add(Boolean(subject), subject ? "Subject line: " + subject.substring(0, 50) + (subject.length > 50 ? "…" : "") : "No email subject line", subject ? "" : "Add one in Settings.", "settings", "s-subject");
+    add(Boolean(subject), subject ? "Subject line: " + subject.substring(0, 50) + (subject.length > 50 ? "…" : "") : "No email subject line", subject ? "" : "Add one in Settings.", "settings", "s-subject", null, "blocker");
     if (subject.length > 65) add(false, "Subject line may be too long", "Consider shortening it so inboxes are less likely to truncate it.", "settings", "s-subject");
     add(Boolean(preheader), preheader ? "Preheader text added" : "Preheader text is empty", preheader ? "" : "Add a concise inbox preview line in Settings.", "settings", "s-preheader");
     if (preheader.length > 100) add(false, "Preheader may be too long", "Keep it near 100 characters so more inboxes show the full message.", "settings", "s-preheader");
@@ -40,10 +40,10 @@
       checkDate("Event "+(index+1),event.date,event.dateISO,"events",eventField(event,"date"),event.id);
       var missing = ["title", "date"].find(function (key) { return !text(event[key]) || placeholder(event[key]); });
       var unfinished = missing || ["time", "location", "description"].find(function (key) { return placeholder(event[key]); });
-      if (unfinished) add(false, "Event " + (index + 1) + " has missing or placeholder content", "Replace the placeholder " + unfinished + " with newsletter copy.", "events", eventField(event, unfinished), event.id);
+      if (unfinished) add(false, "Event " + (index + 1) + " has missing or placeholder content", "Replace the placeholder " + unfinished + " with newsletter copy.", "events", eventField(event, unfinished), event.id, "blocker");
       if (event.showLink && !safeUrl(event.linkUrl)) add(false, "Event " + (index + 1) + " has an invalid button URL", "Use an http:// or https:// link, or turn the button off.", "events", eventField(event, "linkUrl"), event.id);
       if (event.showImg && (!safeUrl(event.imgUrl) || !text(event.imgAlt))) add(false, "Event " + (index + 1) + " image needs attention", "Use a valid image URL and meaningful alt text.", "events", eventField(event, safeUrl(event.imgUrl) ? "imgAlt" : "imgUrl"), event.id);
-      if (practice(event)) add(false, "Event " + (index + 1) + " is a fictional practice event", "Remove practice content before sending this issue.", "events", eventField(event, "title"), event.id);
+      if (practice(event)) add(false, "Event " + (index + 1) + " is a fictional practice event", "Remove practice content before sending this issue.", "events", eventField(event, "title"), event.id, "blocker");
     });
     var sourceStatus = context.calendarSourceStatus || function () { return "current"; };
     var imports = events.filter(function (event) { return event.sourceEventId; });
@@ -63,7 +63,7 @@
       ["feat-title", "feat-date", "feat-location", "feat-desc"].forEach(function (key) {
         if ((!field(key) && key !== "feat-title") || placeholder(field(key))) add(false, "Featured event " + ({"feat-title":"title", "feat-date":"date", "feat-location":"location", "feat-desc":"description"}[key]) + " needs attention", "Complete this field or turn the Featured section off.", "featured", key);
       });
-      if (state.featuredPractice) add(false, "Featured event is fictional practice content", "Replace the featured event with a real event before sending.", "featured", "feat-title");
+      if (state.featuredPractice) add(false, "Featured event is fictional practice content", "Replace the featured event with a real event before sending.", "featured", "feat-title", null, "blocker");
       if (state.showFeatButton) add(Boolean(safeUrl(field("feat-btn-url"))), "Featured button URL " + (safeUrl(field("feat-btn-url")) ? "looks valid" : "is invalid"), safeUrl(field("feat-btn-url")) ? "" : "Use an http:// or https:// link.", "featured", "feat-btn-url");
       if (state.showFeatImg) add(Boolean(safeUrl(field("feat-img-url")) && field("feat-img-alt")), "Featured image " + (safeUrl(field("feat-img-url")) && field("feat-img-alt") ? "looks ready" : "needs a valid URL and alt text"), "", "featured", safeUrl(field("feat-img-url")) ? "feat-img-alt" : "feat-img-url");
     }
@@ -76,11 +76,22 @@
       var ready = Boolean(field("ql" + n + "-title") && safeUrl(field("ql" + n + "-url")));
       add(ready, "Quick link " + n + " " + (ready ? "looks ready" : "is incomplete"), ready ? "" : "Add a title and valid URL, or turn Quick Links off.", "links", field("ql" + n + "-title") ? "ql" + n + "-url" : "ql" + n + "-title");
     });
-    add(field("s-unsub") === "{{ unsubscribe }}", field("s-unsub") === "{{ unsubscribe }}" ? "Brevo unsubscribe variable is correct" : "Brevo unsubscribe variable is incorrect", "Use exactly {{ unsubscribe }}.", "settings", "s-unsub");
+    add(field("s-unsub") === "{{ unsubscribe }}", field("s-unsub") === "{{ unsubscribe }}" ? "Brevo unsubscribe variable is correct" : "Brevo unsubscribe variable is incorrect", "Use exactly {{ unsubscribe }}.", "settings", "s-unsub", null, "blocker");
+    var starters = context.starterFindings || (global.NewsletterStarters && global.NewsletterStarters.starterFindings);
+    if (starters) {
+      var seen = {};
+      starters(state).forEach(function (finding) {
+        var key = finding.eventId == null ? finding.section : "event-" + finding.eventId;
+        if (seen[key]) return; seen[key] = true;
+        var name = finding.section === "featured" ? "Featured event" : finding.section === "announce" ? "Announcement" : "Event " + (events.findIndex(function (event) { return event.id === finding.eventId; }) + 1);
+        add(false, name + " still has sample text", "Replace the example copy with this issue’s content" + (finding.section === "events" ? " or remove the event." : " or turn the section off."), finding.section, finding.field, finding.eventId, "blocker");
+      });
+    }
     var addressReady = /\d+\s+.+,\s*.+\b\d{5}(?:-\d{4})?\b/.test(field("footer-addr").replace(/\s+/g," "));
     add(addressReady, addressReady ? "Footer includes a postal address" : "Footer may be missing a full postal address", addressReady ? "" : "Enter a verified street or mailing address before sending commercial campaigns.", "design", "footer-addr");
     return issues;
   }
 
-  global.NewsletterReadiness = { check: check };
+  function blockers(issues) { return issues.filter(function (item) { return !item.ok && item.severity === "blocker"; }); }
+  global.NewsletterReadiness = { check: check, blockers: blockers };
 })(typeof window !== "undefined" ? window : globalThis);

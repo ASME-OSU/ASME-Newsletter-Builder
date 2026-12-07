@@ -181,7 +181,12 @@ test('prefill windows include exactly fourteen chapter dates and overlapping mul
   assert.deepEqual(Array.from(W.windowEvents(sources,'2026-11-09','America/New_York'),e=>e.id),['ongoing','first','last']);
   const suggestion=W.issueSuggestions([{title:'A very long event title '.repeat(8)},{title:'Other event'}],'2026-12-25');
   assert.ok(suggestion.subject.length<=65);assert.match(suggestion.issueBar,/Dec 25, 2026–Jan 7, 2027/);
-  assert.equal(W.issueSuggestions([{title:'Veterans Day observed - no classes, offices closed'},{title:'ASME Friendsgiving'}],'2026-11-09').subject,'ASME OSU: Friendsgiving + 1 more');
+  assert.equal(W.issueSuggestions([{title:'Veterans Day observed - no classes, offices closed'},{title:'ASME Friendsgiving'}],'2026-11-09').subject,'Friendsgiving','university dates never count toward the subject');
+  const lead=W.issueSuggestions([{title:'ASME Study Tables',start:'2026-12-10T22:30:00Z'},{title:'Final exams for semester classes',start:'2026-12-11T00:00:00Z',allDay:true},{title:'ASME GBM',start:'2026-12-15T23:00:00Z'}],'2026-12-07');
+  assert.equal(lead.subject,'Study Tables Thu + 1 more event');
+  assert.equal(lead.preheader,'Study Tables (Dec 10) · GBM (Dec 15)');
+  const featured={title:'Industry Night',start:'2026-12-17T23:00:00Z'};
+  assert.equal(W.issueSuggestions([{title:'ASME Study Tables',start:'2026-12-10T22:30:00Z'},featured],'2026-12-07',featured).subject,'Industry Night Thu + 1 more event');
  }finally{w.close();}
 });
 
