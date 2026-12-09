@@ -88,9 +88,9 @@ google.script.url.getLocation(function (location) {
         if (d.status === 'draft') actions.appendChild(button('Ready for review', function () { setStatus(d, 'review'); }, true));
         if (d.status === 'review') { actions.appendChild(button('Approve', function () { setStatus(d, 'approved'); }, true)); actions.appendChild(button('Send back to draft', function () { setStatus(d, 'draft'); })); }
         if (d.status === 'approved') actions.appendChild(button('Reopen as draft', function () { setStatus(d, 'draft'); }));
-        if (brevo && d.status === 'approved' && !d.pending && !d.campaignCurrent) actions.appendChild(button('Create Brevo draft campaign', function () { createCampaign(d); }, true));
+        if (brevo && d.status === 'approved' && !d.pending && !d.campaignCurrent) actions.appendChild(button('Create Brevo draft and send test', function () { createCampaign(d); }, true));
         if (brevo && d.pending) { actions.appendChild(button('Check Brevo again', function () { createCampaign(d); }, true)); actions.appendChild(button('Not created in Brevo', function () { abandon(d); })); }
-        if (brevo && d.campaignId) actions.appendChild(button('Send test to chapter inbox', function () { sendTest(d); }));
+        if (brevo && d.campaignId) actions.appendChild(button('Send another test', function () { sendTest(d); }));
       }
       card.appendChild(actions);
       listEl.appendChild(card);
@@ -130,17 +130,20 @@ google.script.url.getLocation(function (location) {
   }
   function createCampaign(d) {
     var key = 'campaign:' + d.draftId;
-    if (!d.pending && !confirm('Create a Brevo draft campaign for “' + d.issueName.replace(/^\'/, '') + '”? Nothing will be sent.')) return;
+    if (!d.pending && !confirm('Create a Brevo draft campaign for “' + d.issueName.replace(/^\'/, '') + '” and send a test to the chapter inbox? Nothing goes to members.')) return;
     call('teamCreateCampaign', { requestId: requestIdFor(key), draftId: d.draftId, baseRevision: d.revision }, function (result) {
-      done(key); say('Brevo draft campaign ' + result.campaignId + (result.reconciled ? ' found and recorded.' : ' created. Review and schedule it in Brevo; nothing was sent.'), 'ok'); refresh(false);
+      done(key); refresh(false);
+      // One click: the campaign exists now, so send the chapter-inbox test straight away.
+      // If the test fails, the campaign stays and "Send another test" retries just the test.
+      sendTest(d, 'Brevo draft campaign ' + result.campaignId + (result.reconciled ? ' found and recorded. ' : ' created. '));
     });
   }
   function abandon(d) {
     if (!confirm('Only continue if Brevo’s Campaigns list has no draft for this issue. Allow a new attempt?')) return;
     call('teamAbandonPending', { requestId: uuid(), draftId: d.draftId, baseRevision: d.revision, confirmedAbsent: true }, function () { delete pendingIds['campaign:' + d.draftId]; say('Marked as not created. You can try again.', 'ok'); refresh(false); });
   }
-  function sendTest(d) {
-    call('teamSendTest', { draftId: d.draftId }, function (result) { say('Test sent to ' + result.sentTo + '.', 'ok'); });
+  function sendTest(d, before) {
+    call('teamSendTest', { draftId: d.draftId }, function (result) { say((before || '') + 'Test sent to ' + result.sentTo + '. Schedule the real send in Brevo when ready; nothing went to members.', 'ok'); });
   }
   document.getElementById('upload-new').addEventListener('click', function () { upload(null); });
   refresh();

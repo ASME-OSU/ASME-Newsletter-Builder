@@ -22,7 +22,7 @@ An optional Google Apps Script page where officers share builder drafts, review 
 1. In the builder, open **Send → Team review → Download for team review**. The file is an ordinary draft plus the exact email HTML, subject and inbox preview, so reviewers approve exactly what Brevo will receive.
 2. On the team page, **Upload as new draft** (or **Upload new revision** on an existing one), then **Ready for review**.
 3. Another officer who is an approver opens the stored email, then chooses **Approve**. By default the person who uploaded a revision cannot approve it. Uploading new content returns an approved draft to Draft.
-4. An approver chooses **Create Brevo draft campaign**, then **Send test to chapter inbox**. Every test goes to the same chapter inbox, whoever presses it. Scheduling and sending still happen in Brevo.
+4. An approver chooses **Create Brevo draft and send test**. One click creates the draft campaign in Brevo (no need to open Brevo) and sends a test to the chapter inbox; **Send another test** repeats just the test. Every test goes to the same chapter inbox, whoever presses it. Scheduling and sending still happen in Brevo.
 5. **Download for the builder** returns the reviewed draft. Import it with **Tools → Import draft**. **Archive** lists approved issues and links to their stored email.
 
 The Team review card appears in the builder only after the page address is saved in **Setup → Organization → Team drafts page**.
@@ -63,8 +63,8 @@ Use a test folder, a test journal and a Brevo list containing only officers. Rec
 - [ ] An upload whose subject starts with `=` is stored as text in the Sheet.
 - [ ] A team draft with a `<script>` added, or a plain **Export draft** file, is refused.
 - [ ] Brevo creates a *draft* campaign with the right subject, inbox preview, sender and list, and nothing is scheduled or sent.
-- [ ] With the network disconnected during **Create Brevo draft campaign**, the draft shows an unknown outcome; **Check Brevo again** finds or reports it, and **Not created in Brevo** only works when Brevo has no match.
-- [ ] **Send test to chapter inbox** reaches only `testEmail`, whoever pressed it. Brevo may require that address to be a test contact.
+- [ ] With the network disconnected during **Create Brevo draft and send test**, the draft shows an unknown outcome; **Check Brevo again** finds or reports it, and **Not created in Brevo** only works when Brevo has no match.
+- [ ] The test from **Create Brevo draft and send test**, and from **Send another test**, reaches only `testEmail`, whoever pressed it. Brevo may require that address to be a test contact.
 - [ ] After an account handover, the new owner can open the project, drafts folder and journal.
 
 ## Recovering from a paused journal
