@@ -90,7 +90,7 @@ google.script.url.getLocation(function (location) {
         if (d.status === 'approved') actions.appendChild(button('Reopen as draft', function () { setStatus(d, 'draft'); }));
         if (brevo && d.status === 'approved' && !d.pending && !d.campaignCurrent) actions.appendChild(button('Create Brevo draft campaign', function () { createCampaign(d); }, true));
         if (brevo && d.pending) { actions.appendChild(button('Check Brevo again', function () { createCampaign(d); }, true)); actions.appendChild(button('Not created in Brevo', function () { abandon(d); })); }
-        if (brevo && d.campaignId) actions.appendChild(button('Send me a test', function () { sendTest(d); }));
+        if (brevo && d.campaignId) actions.appendChild(button('Send test to chapter inbox', function () { sendTest(d); }));
       }
       card.appendChild(actions);
       listEl.appendChild(card);

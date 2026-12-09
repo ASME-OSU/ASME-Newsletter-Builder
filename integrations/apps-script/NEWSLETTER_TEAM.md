@@ -6,7 +6,7 @@ An optional Google Apps Script page where officers share builder drafts, review 
 - Mutations run through `google.script.run` (authenticated POST with Google's XSRF protection). Each one carries a `requestId`; repeating an ID returns the first result instead of acting twice.
 - Revisions are counted by the server. A stale `baseRevision` returns a conflict and the current state without changing anything.
 - Every change is a row in a private, append-only journal with the editor, server time, revision and request ID. Rows are hash-chained and the latest link is kept in Script Properties, so an edited, reordered or deleted row pauses all writes until the owner reconciles it.
-- Nothing is sent to members. Brevo calls are limited to creating a draft campaign, listing draft campaigns (to settle an unknown outcome), and sending a test to the signed-in officer.
+- Nothing is sent to members. Brevo calls are limited to creating a draft campaign, listing draft campaigns (to settle an unknown outcome), and sending a test to the one chapter inbox named in the settings (`testEmail`).
 
 **Nothing in this repository is deployed.** The files are examples for the chapter account owner.
 
@@ -22,7 +22,7 @@ An optional Google Apps Script page where officers share builder drafts, review 
 1. In the builder, open **Send → Team review → Download for team review**. The file is an ordinary draft plus the exact email HTML, subject and inbox preview, so reviewers approve exactly what Brevo will receive.
 2. On the team page, **Upload as new draft** (or **Upload new revision** on an existing one), then **Ready for review**.
 3. Another officer who is an approver opens the stored email, then chooses **Approve**. By default the person who uploaded a revision cannot approve it. Uploading new content returns an approved draft to Draft.
-4. An approver chooses **Create Brevo draft campaign**, then **Send me a test**. Scheduling and sending still happen in Brevo.
+4. An approver chooses **Create Brevo draft campaign**, then **Send test to chapter inbox**. Every test goes to the same chapter inbox, whoever presses it. Scheduling and sending still happen in Brevo.
 5. **Download for the builder** returns the reviewed draft. Import it with **Tools → Import draft**. **Archive** lists approved issues and links to their stored email.
 
 The Team review card appears in the builder only after the page address is saved in **Setup → Organization → Team drafts page**.
@@ -42,7 +42,7 @@ Use the chapter's Gmail account (a personal Google account, so Shared Drives and
       "requireSecondPerson":true,
       "folderId":"<drafts folder ID>",
       "journalId":"<journal spreadsheet ID>",
-      "brevo":{"senderName":"ASME at Ohio State","senderEmail":"<verified Brevo sender>","listIds":[<newsletter list ID>]}}
+      "brevo":{"senderName":"ASME at Ohio State","senderEmail":"<verified Brevo sender>","testEmail":"<chapter inbox for tests>","listIds":[<newsletter list ID>]}}
      ```
      Omit `brevo` to run team drafts without Brevo.
    - `NEWSLETTER_BREVO_API_KEY`, a Brevo API key created for this purpose. It is only read by server code and never sent to the page. Without it, Brevo buttons stay hidden.
@@ -64,7 +64,7 @@ Use a test folder, a test journal and a Brevo list containing only officers. Rec
 - [ ] A team draft with a `<script>` added, or a plain **Export draft** file, is refused.
 - [ ] Brevo creates a *draft* campaign with the right subject, inbox preview, sender and list, and nothing is scheduled or sent.
 - [ ] With the network disconnected during **Create Brevo draft campaign**, the draft shows an unknown outcome; **Check Brevo again** finds or reports it, and **Not created in Brevo** only works when Brevo has no match.
-- [ ] **Send me a test** reaches only the signed-in officer. Brevo may require that address to be a test contact.
+- [ ] **Send test to chapter inbox** reaches only `testEmail`, whoever pressed it. Brevo may require that address to be a test contact.
 - [ ] After an account handover, the new owner can open the project, drafts folder and journal.
 
 ## Recovering from a paused journal

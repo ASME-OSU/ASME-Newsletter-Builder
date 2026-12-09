@@ -61,7 +61,9 @@ var NewsletterTeamEngine = (function () {
       var listIds = (config.brevo.listIds || []).map(Number);
       if (!listIds.length || listIds.some(function (id) { return !Number.isInteger(id) || id <= 0; })) fail('Brevo needs at least one numeric list ID.', 'config');
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text(config.brevo.senderEmail))) fail('Brevo needs a verified sender email.', 'config');
-      brevo = { senderName: cell(config.brevo.senderName || 'ASME at Ohio State', 70), senderEmail: email(config.brevo.senderEmail), replyTo: config.brevo.replyTo ? email(config.brevo.replyTo) : '', listIds: listIds };
+      // Tests go to one chapter inbox, not to whoever pressed the button.
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text(config.brevo.testEmail))) fail('Brevo needs a testEmail: the chapter inbox that receives test emails.', 'config');
+      brevo = { senderName: cell(config.brevo.senderName || 'ASME at Ohio State', 70), senderEmail: email(config.brevo.senderEmail), replyTo: config.brevo.replyTo ? email(config.brevo.replyTo) : '', testEmail: email(config.brevo.testEmail), listIds: listIds };
     }
     return { officers: officers, approvers: approvers, requireSecondPerson: config.requireSecondPerson !== false, folderId: config.folderId, journalId: config.journalId, brevo: brevo };
   }
@@ -286,9 +288,10 @@ var NewsletterTeamEngine = (function () {
     requireBrevo(ctx, actor);
     var journal = load(io), draft = journal.drafts[text(request.draftId)];
     if (!draft || !draft.campaignId) fail('Create the Brevo draft campaign first.');
-    var response = io.brevo('post', '/emailCampaigns/' + draft.campaignId + '/sendTest', { emailTo: [actor] });
-    if (response.status !== 204) fail('Brevo did not send the test (HTTP ' + response.status + '). Brevo may require ' + actor + ' to be a test contact.', 'brevo');
-    return { sentTo: actor, campaignId: draft.campaignId };
+    var to = ctx.config.brevo.testEmail;
+    var response = io.brevo('post', '/emailCampaigns/' + draft.campaignId + '/sendTest', { emailTo: [to] });
+    if (response.status !== 204) fail('Brevo did not send the test (HTTP ' + response.status + '). Brevo may require ' + to + ' to be a test contact.', 'brevo');
+    return { sentTo: to, campaignId: draft.campaignId };
   }
 
   function archive(ctx, io) {

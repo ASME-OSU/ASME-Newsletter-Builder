@@ -12,7 +12,7 @@ vm.runInContext(fs.readFileSync(new URL('NewsletterTeamEngine.gs.example',dir),'
 const Engine=engineBox.NewsletterTeamEngine;
 const plain=value=>JSON.parse(JSON.stringify(value));
 
-const CONFIG=Engine.validateConfig({schema:1,officers:['pres@osu.edu','comms@osu.edu','member@osu.edu'],approvers:['pres@osu.edu','comms@osu.edu'],folderId:'F'.repeat(28),journalId:'J'.repeat(44),brevo:{senderName:'ASME at Ohio State',senderEmail:'asme@osu.edu',listIds:[7]}});
+const CONFIG=Engine.validateConfig({schema:1,officers:['pres@osu.edu','comms@osu.edu','member@osu.edu'],approvers:['pres@osu.edu','comms@osu.edu'],folderId:'F'.repeat(28),journalId:'J'.repeat(44),brevo:{senderName:'ASME at Ohio State',senderEmail:'asme@osu.edu',testEmail:'asme.inbox@osu.edu',listIds:[7]}});
 const ctx=actor=>({actor,config:CONFIG});
 let counter=0;const rid=()=>'req-'+String(++counter).padStart(12,'0');
 
@@ -46,6 +46,7 @@ test('configuration requires officers, approvers among them, private IDs and a B
  assert.throws(()=>Engine.validateConfig({schema:1,officers:['a@osu.edu'],approvers:['b@osu.edu'],folderId:'F'.repeat(28),journalId:'J'.repeat(44)}),/approver must also be a configured officer/);
  assert.throws(()=>Engine.validateConfig({schema:1,officers:['a@osu.edu'],folderId:'short',journalId:'J'.repeat(44)}),/folderId/);
  assert.throws(()=>Engine.validateConfig({schema:1,officers:['a@osu.edu'],folderId:'F'.repeat(28),journalId:'J'.repeat(44),brevo:{senderEmail:'asme@osu.edu',listIds:['x']}}),/list ID/);
+ assert.throws(()=>Engine.validateConfig({schema:1,officers:['a@osu.edu'],folderId:'F'.repeat(28),journalId:'J'.repeat(44),brevo:{senderEmail:'asme@osu.edu',listIds:[7]}}),/testEmail/);
  assert.equal(CONFIG.requireSecondPerson,true);
 });
 
@@ -150,8 +151,8 @@ test('Brevo gets a draft campaign only for approved drafts, and nothing is ever 
  const repeat=Engine.createCampaign(ctx('pres@osu.edu'),io,{requestId:request,draftId:draft.draftId,baseRevision:draft.revision});
  assert.equal(repeat.repeated,true);assert.equal(io.calls.length,1,'a repeated request does not create a second campaign');
  io.brevoReply=()=>({status:204,json:null});
- assert.equal(Engine.sendTest(ctx('comms@osu.edu'),io,{draftId:draft.draftId}).sentTo,'comms@osu.edu');
- assert.equal(plain(io.calls.at(-1).body.emailTo).join(),'comms@osu.edu','tests go only to the signed-in officer');
+ assert.equal(Engine.sendTest(ctx('comms@osu.edu'),io,{draftId:draft.draftId}).sentTo,'asme.inbox@osu.edu');
+ assert.equal(plain(io.calls.at(-1).body.emailTo).join(),'asme.inbox@osu.edu','tests go only to the chapter inbox, whoever presses the button');
  assert.ok(io.calls.every(c=>!/sendNow|schedule/i.test(c.path)));
 });
 
