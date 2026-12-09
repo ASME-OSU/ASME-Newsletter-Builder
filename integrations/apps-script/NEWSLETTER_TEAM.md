@@ -15,7 +15,7 @@ An optional Google Apps Script page where officers share builder drafts, review 
 | `NewsletterTeamEngine.gs.example` | `NewsletterTeamEngine.gs`: the rules, tested in `test/v2-team-drafts.test.mjs` |
 | `NewsletterTeam.gs.example` | `NewsletterTeam.gs`: identity checks and the Google/Brevo adapters |
 | `NewsletterTeamPage.html.example` | `NewsletterTeamPage.html`: the page officers use |
-| `NewsletterTeam.appsscript.json.example` | `appsscript.json`: runs as the signed-in officer, domain only |
+| `NewsletterTeam.appsscript.json.example` | `appsscript.json`: runs as the signed-in officer; Google sign-in required |
 
 ## How officers use it
 
@@ -29,9 +29,9 @@ The Team review card appears in the builder only after the page address is saved
 
 ## Owner setup
 
-Use the chapter Google account. Keep everything in a **Shared Drive** the chapter owns, so files outlive any one officer's account.
+Use the chapter's Gmail account (a personal Google account, so Shared Drives and domain-only access aren't available). Keep the drafts folder, the journal and the script in that account's own Drive, so they stay with the chapter when officers change. Hand the account itself over at each transition.
 
-1. In the Shared Drive, create a folder for drafts and a Google Sheet for the journal. Give current newsletter officers **Content manager** access. Officers need edit access because the page runs as them; the journal's hash chain is what detects direct edits.
+1. In the chapter account's Drive, create a folder for drafts and a Google Sheet for the journal. Share both with each current newsletter officer's Google address as **Editor**. Officers need edit access because the page runs as them; the journal's hash chain is what detects direct edits. Remove departing officers from both when you take them off the officer list.
 2. Create a standalone Apps Script project owned by the chapter account and add the four files above (dropping `.example`). Keep the project's editors to the chapter account and its documented successor.
 3. In **Project Settings → Script Properties**, add:
    - `NEWSLETTER_TEAM_CONFIG`, for example:
@@ -47,14 +47,14 @@ Use the chapter Google account. Keep everything in a **Shared Drive** the chapte
      Omit `brevo` to run team drafts without Brevo.
    - `NEWSLETTER_BREVO_API_KEY`, a Brevo API key created for this purpose. It is only read by server code and never sent to the page. Without it, Brevo buttons stay hidden.
 4. From the editor, run `setUpNewsletterTeamJournal` once. It creates the `Journal` tab and header, and refuses to touch a tab that already has rows.
-5. **Deploy → New deployment → Web app**: *Execute as: User accessing the web app*, *Who has access: Anyone within* the chapter's Workspace domain. Copy the `/exec` address into the builder's **Team drafts page** field and **Save as Defaults**.
+5. **Deploy → New deployment → Web app**: *Execute as: User accessing the web app*, *Who has access: Anyone with a Google account*. Never choose *Anyone* (no sign-in): the page needs each officer's Google identity. Only addresses in `officers` get past the first check. Copy the `/exec` address into the builder's **Team drafts page** field and **Save as Defaults**.
 6. Update `officers` and `approvers` at every officer transition. Removing an address takes effect on that officer's next action.
 
 ## Rehearse before relying on it
 
 Use a test folder, a test journal and a Brevo list containing only officers. Record what actually happened.
 
-- [ ] A non-officer domain account and a signed-out browser are both refused.
+- [ ] A Google account that isn't on the officer list is refused, and a signed-out browser is sent to Google sign-in.
 - [ ] An officer removed from `officers` is refused on their next action.
 - [ ] Two officers act on the same draft at once: one succeeds, the other gets a conflict and nothing is overwritten.
 - [ ] Pressing an action again after a dropped connection is recognised (no second row, no second campaign).
@@ -65,7 +65,7 @@ Use a test folder, a test journal and a Brevo list containing only officers. Rec
 - [ ] Brevo creates a *draft* campaign with the right subject, inbox preview, sender and list, and nothing is scheduled or sent.
 - [ ] With the network disconnected during **Create Brevo draft campaign**, the draft shows an unknown outcome; **Check Brevo again** finds or reports it, and **Not created in Brevo** only works when Brevo has no match.
 - [ ] **Send me a test** reaches only the signed-in officer. Brevo may require that address to be a test contact.
-- [ ] A new chapter account owner can open the project, Shared Drive folder and journal.
+- [ ] After an account handover, the new owner can open the project, drafts folder and journal.
 
 ## Recovering from a paused journal
 

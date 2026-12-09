@@ -182,10 +182,10 @@ test('a pending request can be closed only when Brevo has no matching campaign',
  assert.equal(Engine.list(ctx('pres@osu.edu'),io)[0].pending,false,'a definite rejection does not leave an unknown outcome');
 });
 
-test('Apps Script files compile and the manifest runs as the signed-in officer within the domain',()=>{
+test('Apps Script files compile and the manifest runs as the signed-in officer and requires Google sign-in',()=>{
  for(const file of ['NewsletterTeamEngine.gs.example','NewsletterTeam.gs.example'])new vm.Script(fs.readFileSync(new URL(file,dir),'utf8'),{filename:file});
  const manifest=JSON.parse(fs.readFileSync(new URL('NewsletterTeam.appsscript.json.example',dir),'utf8'));
- assert.equal(manifest.webapp.executeAs,'USER_ACCESSING');assert.equal(manifest.webapp.access,'DOMAIN');
+ assert.equal(manifest.webapp.executeAs,'USER_ACCESSING');assert.equal(manifest.webapp.access,'ANYONE','signed-in Google accounts only; ANYONE_ANONYMOUS would drop sign-in');
  const page=fs.readFileSync(new URL('NewsletterTeamPage.html.example',dir),'utf8');
  assert.doesNotMatch(page,/innerHTML/,'officer-supplied text is only ever set as text');
  assert.match(page,/requestIdFor/);

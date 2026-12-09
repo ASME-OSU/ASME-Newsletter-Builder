@@ -1,7 +1,9 @@
 /* Newsletter team page: Apps Script glue for NewsletterTeamEngine.gs.example.
  *
- * Deploy as a web app that executes as USER_ACCESSING with access limited to the
- * chapter's Google Workspace domain (see NewsletterTeam.appsscript.json.example).
+ * Deploy as a web app that executes as USER_ACCESSING with access "Anyone with a Google
+ * account" (see NewsletterTeam.appsscript.json.example). The chapter account is a
+ * personal Gmail account, so there is no domain to limit it to: Google requires sign-in,
+ * and only addresses on the configured officer list get past newsletterTeamContext_.
  * Each officer signs in with their own Google account; there is no shared password,
  * public token, JSONP, GET write or cross-origin endpoint. The Newsletter Builder only
  * links here.
