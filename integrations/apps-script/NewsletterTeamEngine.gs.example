@@ -24,7 +24,6 @@ var NewsletterTeamEngine = (function () {
   var STATUSES = ['draft', 'review', 'approved'];
   var STATUS_LABELS = { draft: 'Draft', review: 'Ready for review', approved: 'Approved' };
   var GENESIS = 'newsletter-team-journal-v1';
-  var BREVO_TAG = 'asme-newsletter-builder';
 
   function fail(message, code) { var error = new Error(message); error.code = code || 'invalid'; throw error; }
   function text(value) { return value == null ? '' : String(value); }
@@ -245,7 +244,7 @@ var NewsletterTeamEngine = (function () {
       var parsed = parseUpload(io.readFile(draft.jsonFileId));
       var pending = append(io, journal, { op: 'campaign-pending', requestId: id, draftId: draft.draftId, revision: draft.revision + 1, editor: actor, contentRevision: draft.contentRevision, name: campaignName(draft, id) });
       var brevo = ctx.config.brevo, body = {
-        name: pending.name, subject: parsed.subject, previewText: parsed.preheader, htmlContent: parsed.html, tag: BREVO_TAG,
+        name: pending.name, subject: parsed.subject, previewText: parsed.preheader, htmlContent: parsed.html, /* no tag: Brevo's free plan refuses tags (HTTP 405); the name token identifies the request */
         sender: { name: brevo.senderName, email: brevo.senderEmail }, recipients: { listIds: brevo.listIds }
       };
       if (brevo.replyTo) body.replyTo = brevo.replyTo;
@@ -303,7 +302,7 @@ var NewsletterTeamEngine = (function () {
   }
 
   return {
-    DRAFT_KIND: DRAFT_KIND, STATUS_LABELS: STATUS_LABELS, BREVO_TAG: BREVO_TAG,
+    DRAFT_KIND: DRAFT_KIND, STATUS_LABELS: STATUS_LABELS,
     validateConfig: validateConfig, parseUpload: parseUpload, cell: cell, canonical: canonical, replay: replay,
     list: list, upload: upload, setStatus: setStatus, download: download,
     createCampaign: createCampaign, abandonPending: abandonPending, sendTest: sendTest, archive: archive

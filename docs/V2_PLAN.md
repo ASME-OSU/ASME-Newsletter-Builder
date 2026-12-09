@@ -85,7 +85,7 @@ Not included: countdown timers (need an external image service and break in many
 
 Goal: drafts and Brevo campaigns can move through the chapter's Google account without passwords or tokens in the browser.
 
-> **As built (Dec 9):** the uploaded file is a *team draft*, meaning the draft plus the exact email HTML, subject and preheader, so approval covers exactly what Brevo receives and no separate HTML upload is needed. The journal is append-only and hash-chained, with its head in Script Properties, so direct Sheet edits or deleted rows pause writes (contract item 4). Brevo creation writes a pending record first. An unknown outcome is settled by finding the request's tag in Brevo's draft list, or by an officer confirming it is absent, never by blind retry. By default the uploader cannot approve their own revision. The rules live in `NewsletterTeamEngine.gs.example` and are tested in Node. Not deployed.
+> **As built (Dec 9):** the uploaded file is a *team draft*, meaning the draft plus the exact email HTML, subject and preheader, so approval covers exactly what Brevo receives and no separate HTML upload is needed. The journal is append-only and hash-chained, with its head in Script Properties, so direct Sheet edits or deleted rows pause writes (contract item 4). Brevo creation writes a pending record first. An unknown outcome is settled by finding the request's 8-character name code in Brevo's draft list (no campaign tag: Brevo's free plan refuses tags with HTTP 405), or by an officer confirming it is absent, never by blind retry. By default the uploader cannot approve their own revision. The rules live in `NewsletterTeamEngine.gs.example` and are tested in Node. Not deployed.
 
 Design, matching the Hub's contract:
 

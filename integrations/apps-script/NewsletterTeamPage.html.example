@@ -53,10 +53,10 @@ google.script.url.getLocation(function (location) {
   // connection is recognised by the server instead of acting twice.
   function requestIdFor(key) { return pendingIds[key] || (pendingIds[key] = uuid()); }
   function done(key) { delete pendingIds[key]; }
-  function call(name, arg, onOk, quiet) {
+  function call(name, arg, onOk, quiet, onRefused) {
     if (!quiet) say('Working…');
     var runner = google.script.run.withSuccessHandler(function (response) {
-      if (!response.ok) { say(response.message, 'error'); if (response.code === 'conflict') refresh(false); return; }
+      if (!response.ok) { say(response.message, 'error'); if (response.code === 'conflict') refresh(false); if (onRefused) onRefused(response); return; }
       if (response.actor) document.getElementById('who').textContent = 'Signed in as ' + response.actor;
       if (response.pageUrl) { document.getElementById('nav-drafts').href = response.pageUrl; document.getElementById('nav-archive').href = response.pageUrl + '?view=archive'; }
       brevo = response.brevo; onOk(response.result);
@@ -136,6 +136,10 @@ google.script.url.getLocation(function (location) {
       // One click: the campaign exists now, so send the chapter-inbox test straight away.
       // If the test fails, the campaign stays and "Send another test" retries just the test.
       sendTest(d, 'Brevo draft campaign ' + result.campaignId + (result.reconciled ? ' found and recorded. ' : ' created. '));
+    }, false, function (response) {
+      // A definite refusal (not an unknown outcome) closes this attempt, so the next click must be a new one.
+      if (response.code !== 'pending') done(key);
+      refresh(false);
     });
   }
   function abandon(d) {

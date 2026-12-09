@@ -146,7 +146,7 @@ test('Brevo gets a draft campaign only for approved drafts, and nothing is ever 
  assert.equal(made.campaignId,4242);assert.equal(made.draft.campaignCurrent,true);
  const call=io.calls.at(-1);
  assert.equal(call.path,'/emailCampaigns');assert.equal(call.body.subject,'ASME this week');assert.equal(call.body.previewText,'Industry Night Thursday.');
- assert.equal(plain(call.body.recipients.listIds).join(),'7');assert.equal(call.body.scheduledAt,undefined,'never scheduled');
+ assert.equal(plain(call.body.recipients.listIds).join(),'7');assert.equal(call.body.tag,undefined,'no campaign tag: Brevo free plans refuse it');assert.equal(call.body.scheduledAt,undefined,'never scheduled');
  assert.match(call.body.htmlContent,/^<!doctype html>/i);
  const repeat=Engine.createCampaign(ctx('pres@osu.edu'),io,{requestId:request,draftId:draft.draftId,baseRevision:draft.revision});
  assert.equal(repeat.repeated,true);assert.equal(io.calls.length,1,'a repeated request does not create a second campaign');
@@ -181,6 +181,9 @@ test('a pending request can be closed only when Brevo has no matching campaign',
  io.brevoReply=()=>({status:400,json:{message:'Sender not verified'}});
  assert.throws(()=>Engine.createCampaign(ctx('pres@osu.edu'),io,{requestId:rid(),draftId:draft.draftId,baseRevision:closed.draft.revision}),/rejected the campaign \(HTTP 400\): Sender not verified/);
  assert.equal(Engine.list(ctx('pres@osu.edu'),io)[0].pending,false,'a definite rejection does not leave an unknown outcome');
+ io.brevoReply=()=>({status:201,json:{id:77}});
+ const after=Engine.list(ctx('pres@osu.edu'),io)[0];
+ assert.equal(Engine.createCampaign(ctx('pres@osu.edu'),io,{requestId:rid(),draftId:draft.draftId,baseRevision:after.revision}).campaignId,77,'a new attempt works after Brevo refused one');
 });
 
 test('Apps Script files compile and the manifest runs as the signed-in officer and requires Google sign-in',()=>{
