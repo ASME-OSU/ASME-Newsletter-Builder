@@ -27,8 +27,10 @@ var ASME_ORG_DEFAULTS={
   "s-logo":"https://img.mailinblue.com/11115816/images/content_library/original/6a5740d5d5fa2e1f36b1638d.png",
   "s-logo-light":"https://img.mailinblue.com/11115816/images/content_library/original/6a574002fc35afde1ddd649a.png",
   "s-website":"https://org.osu.edu/asme/","s-ig-url":"https://www.instagram.com/asmeohiostate/","s-ig-handle":"@asmeohiostate",
-  "s-li-url":"https://www.linkedin.com/company/asme-osu/","s-gm-url":"https://groupme.com/join_group/95825283/iaBgk5Ld","s-unsub":"{{ unsubscribe }}"
+  "s-li-url":"https://www.linkedin.com/company/asme-osu/","s-gm-url":"https://groupme.com/join_group/95825283/iaBgk5Ld","s-unsub":"{{ unsubscribe }}",
+  "s-team-url":""
 };
+var BUILDER_VERSION="4.17.0";
 var ORG_DEFAULT_FIELD_IDS=Object.keys(ASME_ORG_DEFAULTS);
 var events=NewsletterStarters.firstRun().events;
 var EVENT_TYPES={
@@ -987,8 +989,18 @@ function renderSendPanel(blocking){
   var note=document.getElementById("send-blockers");note.hidden=!blocking.length;
   note.innerHTML=blocking.length?'<strong>'+blocking.length+' item'+(blocking.length===1?'':'s')+' must be fixed before members receive this issue.</strong> <span>You can still copy for a test send.</span> <button type="button" class="btn btn-ghost btn-sm" onclick="switchStep(\'review\')">Go to Review</button>':'';
   var button=document.getElementById("send-copy-html");button.textContent=blocking.length?"Copy anyway":"Copy HTML";button.dataset.blocked=blocking.length?"true":"false";
+  var teamUrl=Core.teamPageUrl(g("s-team-url")),teamCard=document.getElementById("team-review-card");
+  if(teamCard){teamCard.hidden=!teamUrl;if(teamUrl)document.getElementById("team-page-link").href=teamUrl;}
   var record=typeof readHTMLCopyRecord==="function"?readHTMLCopyRecord():null,status=document.getElementById("send-html-status");
   if(status)status.textContent=!record?"Copy this last, after the subject and inbox preview.":record.signature!==NewsletterWorkflows.fingerprint(generateHTML())?"Edited since you last copied. Copy again before pasting into Brevo.":"Unchanged since you copied it "+new Date(record.at).toLocaleString()+".";
+}
+function exportTeamDraft(){
+  var status=document.getElementById("team-status"),subject=g("s-subject").trim();
+  if(!subject){status.textContent="Add a subject in Plan → Subject & dates first. Reviewers approve the subject too.";return;}
+  var doc=Core.createTeamDraftDocument(collectState(),{subject:subject,preheader:g("s-preheader"),html:generateHTML(),builderVersion:BUILDER_VERSION});
+  downloadJson(doc,Core.exportFilename(subject,"team.json"));
+  var blocking=NewsletterReadiness.blockers(getReadinessChecks()).length;
+  status.textContent="Downloaded. Upload it on the team drafts page."+(blocking?" "+blocking+" item"+(blocking===1?"":"s")+" still must be fixed; reviewers will see the same email.":"");
 }
 function sendCopy(kind){
   var status=document.getElementById("send-status"),text=kind==="subject"?g("s-subject"):kind==="preheader"?g("s-preheader"):generateHTML();

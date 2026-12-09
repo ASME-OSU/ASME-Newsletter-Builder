@@ -177,3 +177,9 @@ Drafts are schema v5: `state.sections` is the ordered list of `{id, type, enable
 - **Photo recap**: one photo with a description, caption and optional button.
 
 The email, preview, chat digest, link checker, image checks, readiness and sample-text detection all cover added sections. Past opportunity deadlines are flagged. **New issue → Continue** keeps the order and opportunities but turns spotlights and recaps off. The Sponsor Spotlight layout uses a real Spotlight and an Opportunities list.
+
+## Team drafts and Brevo draft campaigns (v2 phase 5)
+
+Optional. When the chapter account owner deploys the Google Apps Script page in [`integrations/apps-script/`](integrations/apps-script/NEWSLETTER_TEAM.md) and its address is saved in **Setup → Organization → Team drafts page**, **Send** gains a **Team review** card. **Download for team review** saves the draft plus the exact email HTML, subject and inbox preview. On the team page officers upload it, mark it ready, and a second officer approves it. An approver can then create a Brevo **draft** campaign and send themselves a test. Nothing is sent to members from the builder or the page.
+
+The page runs as each signed-in officer within the chapter's Google domain, with no shared passwords or tokens. It keeps a private, hash-chained journal and uses server-side revisions and per-request IDs, following the Officer Hub's settings write contract. Nothing is deployed from this repository; setup and the rehearsal checklist are in [NEWSLETTER_TEAM.md](integrations/apps-script/NEWSLETTER_TEAM.md).
