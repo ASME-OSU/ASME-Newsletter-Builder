@@ -3,7 +3,9 @@
  * Deploy as a web app that executes as USER_ACCESSING with access "Anyone with a Google
  * account" (see NewsletterTeam.appsscript.json.example). The chapter account is a
  * personal Gmail account, so there is no domain to limit it to: Google requires sign-in,
- * and only addresses on the configured officer list get past newsletterTeamContext_.
+ * and because the page runs as the visitor, only people the chapter account has shared
+ * the team folder and journal with can read or write them. Everyone else is refused by
+ * Google when the page opens the journal, before any Brevo call.
  * Each officer signs in with their own Google account; there is no shared password,
  * public token, JSONP, GET write or cross-origin endpoint. The Newsletter Builder only
  * links here.
@@ -34,7 +36,7 @@ function newsletterTeamContext_() {
   var active = String(Session.getActiveUser().getEmail() || '').trim().toLowerCase();
   var effective = String(Session.getEffectiveUser().getEmail() || '').trim().toLowerCase();
   if (!active || active !== effective) throw new Error('This page must run as the officer who opened it. Ask the chapter account owner to check the deployment.');
-  if (config.officers.indexOf(active) < 0) throw new Error('This Google account is not on the newsletter team. Ask the chapter account owner to add it.');
+  if (config.officers.length && config.officers.indexOf(active) < 0) throw new Error('This Google account is not on the newsletter team. Ask the chapter account owner to add it.');
   return { actor: active, config: config, io: newsletterTeamIO_(config, props) };
 }
 
@@ -96,7 +98,13 @@ function newsletterTeamIO_(config, props) {
 function newsletterTeamCall_(fn) {
   var ctx = newsletterTeamContext_();
   try { return { ok: true, actor: ctx.actor, brevo: Boolean(ctx.config.brevo), pageUrl: ScriptApp.getService().getUrl(), result: fn(ctx) }; }
-  catch (error) { return { ok: false, code: error.code || 'error', message: error.message, current: error.current || null }; }
+  catch (error) {
+    // Google's own refusal for an account the folder or journal isn't shared with.
+    if (!error.code && /permission|access denied|not have access/i.test(String(error.message))) {
+      return { ok: false, code: 'forbidden', message: 'This Google account (' + ctx.actor + ') can’t open the newsletter team folder. Ask the chapter account owner to share the Newsletter Team folder and journal with you as Editor.', current: null };
+    }
+    return { ok: false, code: error.code || 'error', message: error.message, current: error.current || null };
+  }
 }
 function teamOverview() { return newsletterTeamCall_(function (ctx) { return NewsletterTeamEngine.list(ctx, ctx.io); }); }
 function teamArchive() { return newsletterTeamCall_(function (ctx) { return NewsletterTeamEngine.archive(ctx, ctx.io); }); }

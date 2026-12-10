@@ -50,8 +50,12 @@ var NewsletterTeamEngine = (function () {
   /* ── Configuration (private Script Properties) ── */
   function validateConfig(config) {
     if (!isObject(config) || config.schema !== 1) fail('Newsletter team configuration is missing or has the wrong schema.', 'config');
+    /* Access comes from sharing: with no `officers` list, anyone the chapter account has
+       shared the team folder and journal with (as Editor) can use the page, and Google
+       itself refuses everyone else when the page opens the journal as them. An optional
+       `officers` list narrows that further, and `approvers` narrows who approves. */
     var officers = (config.officers || []).map(email).filter(Boolean);
-    if (!officers.length) fail('No officers are configured.', 'config');
+    if (config.approvers && config.approvers.length && !officers.length) fail('An approvers list needs an officers list too. Remove approvers to let everyone with folder access approve.', 'config');
     var approvers = (config.approvers && config.approvers.length ? config.approvers : officers).map(email);
     approvers.forEach(function (address) { if (officers.indexOf(address) < 0) fail('Every approver must also be a configured officer.', 'config'); });
     ['folderId', 'journalId'].forEach(function (key) { if (!/^[A-Za-z0-9_-]{20,200}$/.test(text(config[key]))) fail('Configuration needs a valid ' + key + '.', 'config'); });
@@ -64,13 +68,15 @@ var NewsletterTeamEngine = (function () {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text(config.brevo.testEmail))) fail('Brevo needs a testEmail: the chapter inbox that receives test emails.', 'config');
       brevo = { senderName: cell(config.brevo.senderName || 'ASME at Ohio State', 70), senderEmail: email(config.brevo.senderEmail), replyTo: config.brevo.replyTo ? email(config.brevo.replyTo) : '', testEmail: email(config.brevo.testEmail), listIds: listIds };
     }
-    return { officers: officers, approvers: approvers, requireSecondPerson: config.requireSecondPerson !== false, folderId: config.folderId, journalId: config.journalId, brevo: brevo };
+    return { officers: officers, approvers: approvers, requireSecondPerson: config.requireSecondPerson === true, folderId: config.folderId, journalId: config.journalId, brevo: brevo };
   }
   function authorize(actor, config) {
     var who = email(actor);
-    if (!who || config.officers.indexOf(who) < 0) fail('This Google account is not on the newsletter team. Ask the chapter account owner to add it.', 'forbidden');
+    if (!who) fail('Sign in with your Google account to use the newsletter team page.', 'forbidden');
+    if (config.officers.length && config.officers.indexOf(who) < 0) fail('This Google account is not on the newsletter team. Ask the chapter account owner to add it.', 'forbidden');
     return who;
   }
+  function canApprove(actor, config) { return !config.approvers.length || config.approvers.indexOf(actor) >= 0; }
 
   /* ── Upload format: a builder draft plus the exact email it renders ── */
   function parseUpload(raw) {
@@ -198,7 +204,7 @@ var NewsletterTeamEngine = (function () {
       if (draft.status === status) fail('This draft is already ' + STATUS_LABELS[status] + '.');
       if (status === 'approved') {
         if (draft.status !== 'review') fail('Mark the draft Ready for review before approving it.');
-        if (ctx.config.approvers.indexOf(actor) < 0) fail('Your account is not an approver for this chapter.', 'forbidden');
+        if (!canApprove(actor, ctx.config)) fail('Your account is not an approver for this chapter.', 'forbidden');
         if (ctx.config.requireSecondPerson && draft.uploadedBy === actor) fail('Someone other than the person who uploaded this revision must approve it.', 'forbidden');
       }
       append(io, journal, { op: 'status', requestId: id, draftId: draft.draftId, revision: draft.revision + 1, editor: actor, status: status, note: cell(request.note, 300) });
@@ -223,7 +229,7 @@ var NewsletterTeamEngine = (function () {
   }
   function requireBrevo(ctx, actor) {
     if (!ctx.config.brevo) fail('Brevo is not configured for this page.', 'config');
-    if (ctx.config.approvers.indexOf(actor) < 0) fail('Only approvers can create Brevo campaigns.', 'forbidden');
+    if (!canApprove(actor, ctx.config)) fail('Only approvers can create Brevo campaigns.', 'forbidden');
   }
 
   function createCampaign(ctx, io, request) {

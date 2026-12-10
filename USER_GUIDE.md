@@ -49,7 +49,7 @@ Use complete `https://` links. Every enabled image needs a public image URL and 
 
 Keep the unsubscribe variable exactly as `{{ unsubscribe }}`. **Download .html** saves an offline preview of the finished email; it is not an editable draft.
 
-If your chapter uses the team drafts page, choose **Download for team review** instead. Officers upload it there, and an approver creates the Brevo draft campaign and a test to the chapter inbox. See [NEWSLETTER_TEAM.md](integrations/apps-script/NEWSLETTER_TEAM.md).
+To use the chapter's team drafts page, choose **Download for team review** in **Send → Team review**, then **Open team drafts page**. Upload the file there, mark it ready and approve it, then click **Create Brevo draft and send test**, which creates the Brevo draft and sends a test to the chapter inbox. To use the page, an officer needs the chapter's Newsletter Team Drive folder shared with their Google account. See [NEWSLETTER_TEAM.md](integrations/apps-script/NEWSLETTER_TEAM.md).
 
 ## Save, recover or share editable work
 

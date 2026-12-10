@@ -28,9 +28,9 @@ var ASME_ORG_DEFAULTS={
   "s-logo-light":"https://img.mailinblue.com/11115816/images/content_library/original/6a574002fc35afde1ddd649a.png",
   "s-website":"https://org.osu.edu/asme/","s-ig-url":"https://www.instagram.com/asmeohiostate/","s-ig-handle":"@asmeohiostate",
   "s-li-url":"https://www.linkedin.com/company/asme-osu/","s-gm-url":"https://groupme.com/join_group/95825283/iaBgk5Ld","s-unsub":"{{ unsubscribe }}",
-  "s-team-url":""
+  "s-team-url":"https://script.google.com/macros/s/AKfycbyYSrjDU6HjmI-w0oiO7zeDmYNFlDL7EQnjEzL7g-MYNqIVOe6PyRn7LDtBXteFUCr4/exec"
 };
-var BUILDER_VERSION="4.18.0";
+var BUILDER_VERSION="4.18.1";
 var ORG_DEFAULT_FIELD_IDS=Object.keys(ASME_ORG_DEFAULTS);
 var events=NewsletterStarters.firstRun().events;
 var EVENT_TYPES={
