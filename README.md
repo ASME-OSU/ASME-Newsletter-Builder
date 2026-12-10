@@ -178,11 +178,9 @@ Drafts are schema v5: `state.sections` is the ordered list of `{id, type, enable
 
 The email, preview, chat digest, link checker, image checks, readiness and sample-text detection all cover added sections. Past opportunity deadlines are flagged. **New issue → Continue** keeps the order and opportunities but turns spotlights and recaps off. The Sponsor Spotlight layout uses a real Spotlight and an Opportunities list.
 
-## Team drafts and Brevo draft campaigns (v2 phase 5)
+## Team drafts and Brevo draft campaigns (v2 phase 5, removed)
 
-Optional. When the chapter account owner deploys the Google Apps Script page in [`integrations/apps-script/`](integrations/apps-script/NEWSLETTER_TEAM.md) and its address is in **Setup → Organization → Team drafts page** (the chapter's page is filled in by default), **Send** gains a **Team review** card with **Open team drafts page**. **Download for team review** saves the draft plus the exact email HTML, subject and inbox preview. On the team page officers upload it, mark it ready and approve it, then create a Brevo **draft** campaign and send a test to the chapter inbox. Nothing is sent to members from the builder or the page.
-
-The page runs as each signed-in officer and requires Google sign-in; access comes from sharing the chapter's Newsletter Team folder, so Google refuses anyone it isn't shared with. There are no shared passwords or tokens. It keeps a private, hash-chained journal and uses server-side revisions and per-request IDs, following the Officer Hub's settings write contract. Nothing is deployed from this repository; setup and the rehearsal checklist are in [NEWSLETTER_TEAM.md](integrations/apps-script/NEWSLETTER_TEAM.md).
+Phase 5 added an optional Google Apps Script page for sharing drafts and creating Brevo draft campaigns. It was removed on December 10, 2026: the chapter sends through Brevo by hand (**Send** copies the subject, inbox preview and HTML), so it can switch email services without changing the builder. The code remains in git history (merge commits for PRs #22 and #24) if it is ever wanted again.
 
 ## One renderer and email checks (v2 phase 6)
 

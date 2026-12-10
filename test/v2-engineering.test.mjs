@@ -121,3 +121,15 @@ test('event cards have no inline handlers; one delegated listener runs their but
   assert.equal([...list.querySelectorAll('*')].some(el=>[...el.attributes].some(a=>/^on/i.test(a.name))),false,'re-rendered cards stay handler-free');
  }finally{w.close();}
 });
+
+test('the removed team page leaves no trace, and drafts saved with its address still load',async()=>{
+ const {w,d}=await setup();try{
+  assert.equal(d.getElementById('team-review-card'),null);assert.equal(d.getElementById('s-team-url'),null);
+  assert.equal(typeof w.exportTeamDraft,'undefined');assert.equal(w.Core.FIELD_IDS.includes('s-team-url'),false);
+  const state=w.collectState();state.fields['s-team-url']='https://script.google.com/macros/s/AKfycbx_example_deployment_id_123/exec';state.fields['s-subject']='Old draft';
+  const round=w.Core.readDraftDocument(JSON.stringify(w.Core.createDraftDocument(state)));
+  assert.equal('s-team-url' in round.fields,false);w.applyState(round);
+  assert.equal(d.getElementById('s-subject').value,'Old draft');
+  assert.equal(w.getReadinessChecks().some(c=>/Team drafts/.test(c.label)),false);
+ }finally{w.close();}
+});

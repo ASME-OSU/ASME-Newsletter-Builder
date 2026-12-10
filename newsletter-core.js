@@ -14,7 +14,7 @@
     "ql1-title", "ql1-sub", "ql1-btn", "ql1-url", "ql2-title", "ql2-sub", "ql2-btn", "ql2-url",
     "ql3-title", "ql3-sub", "ql3-btn", "ql3-url", "issue-bar-text", "footer-name", "footer-addr",
     "s-logo", "s-logo-light", "s-website", "s-ig-url", "s-ig-handle", "s-li-url", "s-gm-url", "s-unsub",
-    "s-subject", "s-preheader", "s-mirror-link", "email-width", "s-send-date", "s-issue-from", "s-issue-through", "feat-dateISO", "ann-confirmed-for", "s-team-url"
+    "s-subject", "s-preheader", "s-mirror-link", "email-width", "s-send-date", "s-issue-from", "s-issue-through", "feat-dateISO", "ann-confirmed-for"
   ];
 
   function asString(value, fallback) {
@@ -154,27 +154,6 @@
     var detached = Object.assign({}, event, { practice: isPracticeEvent(event) });
     ["sourceEventId", "sourceUpdated", "sourceStart", "sourceFingerprint"].forEach(function (key) { delete detached[key]; });
     return detached;
-  }
-
-  // The team page is a Google Apps Script web app; only its /exec address is accepted.
-  function teamPageUrl(value) {
-    var raw = asString(value).trim();
-    if (!raw) return "";
-    try {
-      var parsed = new URL(raw);
-      if (parsed.protocol !== "https:" || parsed.hostname !== "script.google.com") return "";
-      if (!/^\/(?:a\/macros\/[a-z0-9.-]+\/|macros\/)s\/[A-Za-z0-9_-]{20,}\/exec$/.test(parsed.pathname)) return "";
-      return parsed.origin + parsed.pathname;
-    } catch (error) {
-      return "";
-    }
-  }
-  // A team draft is an ordinary draft plus the exact email it renders, so reviewers
-  // approve what Brevo will receive. Import Draft ignores the email part.
-  function createTeamDraftDocument(state, email) {
-    var doc = createDraftDocument(state);
-    doc.email = { subject: asString(email.subject).trim(), preheader: asString(email.preheader).trim(), html: email.html == null ? "" : String(email.html) /* not asString: it caps text at 20,000 characters */, builderVersion: asString(email.builderVersion) };
-    return doc;
   }
 
   function exportFilename(subject, extension) {
@@ -462,8 +441,6 @@
     DRAFT_KIND: DRAFT_KIND,
     CHAPTER_MAILING_ADDRESS: CHAPTER_MAILING_ADDRESS,
     upgradeMailingAddress: upgradeMailingAddress,
-    teamPageUrl: teamPageUrl,
-    createTeamDraftDocument: createTeamDraftDocument,
     FIELD_IDS: FIELD_IDS.slice(),
     ALLOWED_THEMES: ALLOWED_THEMES.slice(),
     ALLOWED_ACCENTS: ALLOWED_ACCENTS.slice(),
