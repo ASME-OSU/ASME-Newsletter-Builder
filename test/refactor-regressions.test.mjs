@@ -102,7 +102,7 @@ test('a failed event image exposes a readiness action that focuses its URL field
     w.updateEvent(event.id, 'showImg', true);
     w.updateEvent(event.id, 'imgUrl', 'https://example.com/missing-event.png');
     w.updateEvent(event.id, 'imgAlt', 'Meeting photo');
-    const image = w.document.querySelector('.pv-event-img');
+    const image = w.document.getElementById('preview-frame').contentDocument.querySelector('.email-event img');
     assert.ok(image);
     image.dispatchEvent(new w.Event('error'));
     const index = w.getReadinessChecks().findIndex(check => !check.ok && /could not load/.test(check.label) && check.eventId === event.id);

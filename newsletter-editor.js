@@ -30,7 +30,7 @@ var ASME_ORG_DEFAULTS={
   "s-li-url":"https://www.linkedin.com/company/asme-osu/","s-gm-url":"https://groupme.com/join_group/95825283/iaBgk5Ld","s-unsub":"{{ unsubscribe }}",
   "s-team-url":""
 };
-var BUILDER_VERSION="4.17.0";
+var BUILDER_VERSION="4.18.0";
 var ORG_DEFAULT_FIELD_IDS=Object.keys(ASME_ORG_DEFAULTS);
 var events=NewsletterStarters.firstRun().events;
 var EVENT_TYPES={
@@ -386,60 +386,60 @@ function renderEventList(){
     var status=calendarUpdate?'Calendar update available':calendarMissing?'No longer on Calendar':calendarUnverified?sourceStatusLabel:'';
     if(ev.practice)status+=(status?' · ':'')+'Practice event — remove before sending';
     if(warnings.duplicate)status+=(status?' · ':'')+'Possible duplicate';if(warnings.conflict)status+=(status?' · ':'')+'Schedule conflict';
-    return '<details class="editor-card event-editor" data-event-id="'+ev.id+'"'+(open?' open':'')+' ontoggle="if(this.isConnected &amp;&amp; typeof document!==\'undefined\'){eventExpansion[this.dataset.eventId]=this.open;syncEventExpansionButton()}">'+
+    return '<details class="editor-card event-editor" data-event-id="'+ev.id+'"'+(open?' open':'')+'>'+
       '<summary id="event-'+ev.id+'-summary"><span class="event-summary-title">'+escHtml(ev.title||'Untitled event')+'</span><span class="event-summary-meta">'+escHtml([ev.date,ev.time].filter(Boolean).join(' · '))+'</span><span class="event-summary-status">'+escHtml(status)+'</span></summary><div class="event-editor-body">'+
       '<div class="row event-utility-row">'+
         '<div class="row-gap">'+
-          '<button class="btn btn-ghost btn-sm event-icon-btn" title="Move event up" aria-label="Move event up" data-action="move-up" onclick="moveEvent('+ev.id+',\'up\')"'+(i===0?' disabled':'')+'><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 19V5m-7 7 7-7 7 7"/></svg></button>'+
-          '<button class="btn btn-ghost btn-sm event-icon-btn" title="Move event down" aria-label="Move event down" data-action="move-down" onclick="moveEvent('+ev.id+',\'down\')"'+(i===events.length-1?' disabled':'')+'><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14m-7-7 7 7 7-7"/></svg></button>'+
+          '<button class="btn btn-ghost btn-sm event-icon-btn" title="Move event up" aria-label="Move event up" data-action="move-up"'+(i===0?' disabled':'')+'><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 19V5m-7 7 7-7 7 7"/></svg></button>'+
+          '<button class="btn btn-ghost btn-sm event-icon-btn" title="Move event down" aria-label="Move event down" data-action="move-down"'+(i===events.length-1?' disabled':'')+'><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14m-7-7 7 7 7-7"/></svg></button>'+
         '</div>'+
         '<details class="toolbar-menu event-actions-menu"><summary id="event-'+ev.id+'-actions" aria-label="Actions for '+escHtml(ev.title||'untitled event')+'" title="Event actions"><span>Actions</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></summary><div class="toolbar-popover">'+
-          '<button class="btn btn-ghost btn-sm event-icon-btn" data-action="duplicate" onclick="duplicateEvent('+ev.id+')" title="Duplicate" aria-label="Duplicate event"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Duplicate</span></button>'+
-          '<button class="btn btn-ghost btn-sm" data-action="feature" onclick="useEventAsFeatured('+ev.id+')">Use as featured</button>'+
-          '<button class="btn btn-danger btn-sm" data-action="remove" onclick="removeEvent('+ev.id+')">Remove</button>'+
+          '<button class="btn btn-ghost btn-sm event-icon-btn" data-action="duplicate" title="Duplicate" aria-label="Duplicate event"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Duplicate</span></button>'+
+          '<button class="btn btn-ghost btn-sm" data-action="feature">Use as featured</button>'+
+          '<button class="btn btn-danger btn-sm" data-action="remove">Remove</button>'+
         '</div></details>'+
       '</div>'+
       ((ev.sourceEventId||warnings.duplicate||warnings.conflict)?'<div style="margin:-3px 0 9px;">'+(calendarUpdate?'<span class="warning-badge">Calendar update available</span> ':calendarMissing?'<span class="warning-badge">No longer on Calendar</span> ':calendarUnverified?'<span class="source-badge">'+sourceStatusLabel+'</span> ':ev.sourceEventId?'<span class="source-badge">Synced from Calendar</span> ':'')+(warnings.duplicate?'<span class="warning-badge">Possible duplicate</span>':'')+(warnings.conflict?'<span class="warning-badge">Schedule conflict</span>':'')+'</div>':'')+
-      ((calendarMissing||calendarUnverified)?'<button class="btn btn-ghost btn-sm" data-action="keep-copy" onclick="keepCalendarEvent('+ev.id+')" style="margin-bottom:10px;">Keep newsletter copy</button>':'')+
+      ((calendarMissing||calendarUnverified)?'<button class="btn btn-ghost btn-sm" data-action="keep-copy" style="margin-bottom:10px;">Keep newsletter copy</button>':'')+
       '<div class="field-row">'+
-        '<div class="field"><label>Date</label><input value="'+escHtml(ev.date)+'" data-field="date" oninput="updateEvent('+ev.id+',\'date\',this.value)" onchange="sortAfterEventEdit()" placeholder="MAY 28"/></div>'+
-        '<div class="field"><label>Time</label><input value="'+escHtml(ev.time)+'" data-field="time" oninput="updateEvent('+ev.id+',\'time\',this.value)" onchange="sortAfterEventEdit()" placeholder="6:00 PM"/></div>'+
+        '<div class="field"><label>Date</label><input value="'+escHtml(ev.date)+'" data-field="date" placeholder="MAY 28"/></div>'+
+        '<div class="field"><label>Time</label><input value="'+escHtml(ev.time)+'" data-field="time" placeholder="6:00 PM"/></div>'+
       '</div>'+
-      '<div class="field"><label>Calendar date (for sorting)</label><input type="date" data-field="dateISO" value="'+escHtml(ev.dateISO||'')+'" oninput="updateEvent('+ev.id+',\'dateISO\',this.value)" onchange="sortAfterEventEdit()"/><small>Optional. Used for sorting and issue-date checks.</small></div>'+
-      '<div class="field"><label>Event Title</label><input value="'+escHtml(ev.title)+'" data-field="title" oninput="updateEvent('+ev.id+',\'title\',this.value)" onchange="sortAfterEventEdit(false)"/></div>'+
-      '<div class="field"><label>Location</label><input value="'+escHtml(ev.location)+'" data-field="location" oninput="updateEvent('+ev.id+',\'location\',this.value)" placeholder="Hitchcock 035"/></div>'+
-      '<div class="field"><label>Description</label><textarea data-field="description" oninput="updateEvent('+ev.id+',\'description\',this.value)">'+escHtml(ev.description)+'</textarea></div>'+
+      '<div class="field"><label>Calendar date (for sorting)</label><input type="date" data-field="dateISO" value="'+escHtml(ev.dateISO||'')+'"/><small>Optional. Used for sorting and issue-date checks.</small></div>'+
+      '<div class="field"><label>Event Title</label><input value="'+escHtml(ev.title)+'" data-field="title"/></div>'+
+      '<div class="field"><label>Location</label><input value="'+escHtml(ev.location)+'" data-field="location" placeholder="Hitchcock 035"/></div>'+
+      '<div class="field"><label>Description</label><textarea data-field="description">'+escHtml(ev.description)+'</textarea></div>'+
       '<div class="img-toggle-row">'+
         '<span style="font-family:var(--font-ui);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:#a8c4e0;">Link / Button</span>'+
-        '<button class="btn btn-sm btn-toggle '+(ev.showLink?'on':'off')+'" aria-pressed="'+String(Boolean(ev.showLink))+'" data-action="link" onclick="toggleEventLink('+ev.id+')">'+(ev.showLink?'On':'Off')+'</button>'+
+        '<button class="btn btn-sm btn-toggle '+(ev.showLink?'on':'off')+'" aria-pressed="'+String(Boolean(ev.showLink))+'" data-action="link">'+(ev.showLink?'On':'Off')+'</button>'+
       '</div>'+
       (ev.showLink?
         '<div class="img-fields">'+
-          '<div class="field"><label>Button Text</label><input value="'+escHtml(ev.linkText||'Learn More')+'" data-field="linkText" oninput="updateEvent('+ev.id+',\'linkText\',this.value)" placeholder="RSVP, Sign Up, Learn More..."/></div>'+
-          '<div class="field"><label>URL</label><input value="'+escHtml(ev.linkUrl)+'" data-field="linkUrl" oninput="updateEvent('+ev.id+',\'linkUrl\',this.value)" placeholder="https://..."/></div>'+
+          '<div class="field"><label>Button Text</label><input value="'+escHtml(ev.linkText||'Learn More')+'" data-field="linkText" placeholder="RSVP, Sign Up, Learn More..."/></div>'+
+          '<div class="field"><label>URL</label><input value="'+escHtml(ev.linkUrl)+'" data-field="linkUrl" placeholder="https://..."/></div>'+
         '</div>':"")+
-      '<details class="event-style" data-style-for="'+ev.id+'"'+(eventStyleOpen[ev.id]?' open':'')+' ontoggle="eventStyleOpen[this.dataset.styleFor]=this.open"><summary>Style &amp; image <span class="event-style-meta">'+escHtml(EVENT_TYPES[eventType].label+(ev.showImg?' · image':''))+'</span></summary>'+
+      '<details class="event-style" data-style-for="'+ev.id+'"'+(eventStyleOpen[ev.id]?' open':'')+'><summary>Style &amp; image <span class="event-style-meta">'+escHtml(EVENT_TYPES[eventType].label+(ev.showImg?' · image':''))+'</span></summary>'+
       '<div class="field"><label>Event Type</label><div class="preset-row">'+
         Object.keys(EVENT_TYPES).map(function(key){
           var type=EVENT_TYPES[key],selected=key===eventType;
-          return '<button class="preset-btn '+(selected?'selected':'')+'" aria-pressed="'+String(selected)+'" style="'+(selected?'background:'+getAccentColor(type.accent)+';color:'+getAccentTextColor(type.accent)+';':'')+'" data-action="type-'+key+'" onclick="setEventType('+ev.id+',\''+key+'\')">'+type.label+'</button>';
+          return '<button class="preset-btn '+(selected?'selected':'')+'" aria-pressed="'+String(selected)+'" style="'+(selected?'background:'+getAccentColor(type.accent)+';color:'+getAccentTextColor(type.accent)+';':'')+'" data-action="type-'+key+'">'+type.label+'</button>';
         }).join("")+
-      '</div><button class="preset-fill" data-action="preset" onclick="applyPreset('+ev.id+',\''+eventType+'\')">Fill '+escHtml(EVENT_TYPES[eventType].label)+' preset details</button></div>'+
+      '</div><button class="preset-fill" data-action="preset">Fill '+escHtml(EVENT_TYPES[eventType].label)+' preset details</button></div>'+
       '<div class="img-toggle-row">'+
         '<span style="font-family:var(--font-ui);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:#a8c4e0;">Event Image</span>'+
-        '<button class="btn btn-sm btn-toggle '+(ev.showImg?'on':'off')+'" aria-pressed="'+String(Boolean(ev.showImg))+'" data-action="image" onclick="toggleEventImg('+ev.id+')">'+(ev.showImg?'On':'Off')+'</button>'+
+        '<button class="btn btn-sm btn-toggle '+(ev.showImg?'on':'off')+'" aria-pressed="'+String(Boolean(ev.showImg))+'" data-action="image">'+(ev.showImg?'On':'Off')+'</button>'+
       '</div>'+
       (ev.showImg?
         '<div class="img-fields">'+
-          '<div class="field"><label>Image URL</label><input value="'+escHtml(ev.imgUrl)+'" data-field="imgUrl" oninput="updateEvent('+ev.id+',\'imgUrl\',this.value)" placeholder="https://..."/><p class="image-url-hint" data-image-hint="event-'+ev.id+'-imgUrl" hidden></p></div>'+
-          '<div class="field"><label>Alt Text</label><input value="'+escHtml(ev.imgAlt)+'" data-field="imgAlt" oninput="updateEvent('+ev.id+',\'imgAlt\',this.value)" placeholder="Event photo"/></div>'+
+          '<div class="field"><label>Image URL</label><input value="'+escHtml(ev.imgUrl)+'" data-field="imgUrl" placeholder="https://..."/><p class="image-url-hint" data-image-hint="event-'+ev.id+'-imgUrl" hidden></p></div>'+
+          '<div class="field"><label>Alt Text</label><input value="'+escHtml(ev.imgAlt)+'" data-field="imgAlt" placeholder="Event photo"/></div>'+
         '</div>':"")+
       '<div class="field"><label>Accent Color</label>'+
         '<div class="accent-row">'+
-          '<button type="button" class="accent-opt c-blue '+(ev.accent==="blue"?"selected":"")+'" data-action="accent-blue" onclick="updateEvent('+ev.id+',\'accent\',\'blue\')">Blue</button>'+
-          '<button type="button" class="accent-opt c-red '+(ev.accent==="red"?"selected":"")+'" data-action="accent-red" onclick="updateEvent('+ev.id+',\'accent\',\'red\')">Red</button>'+
-          '<button type="button" class="accent-opt c-green '+(ev.accent==="green"?"selected":"")+'" data-action="accent-green" onclick="updateEvent('+ev.id+',\'accent\',\'green\')">Green</button>'+
-          '<button type="button" class="accent-opt c-gold '+(ev.accent==="gold"?"selected":"")+'" data-action="accent-gold" onclick="updateEvent('+ev.id+',\'accent\',\'gold\')">Gold</button>'+
+          '<button type="button" class="accent-opt c-blue '+(ev.accent==="blue"?"selected":"")+'" data-action="accent-blue">Blue</button>'+
+          '<button type="button" class="accent-opt c-red '+(ev.accent==="red"?"selected":"")+'" data-action="accent-red">Red</button>'+
+          '<button type="button" class="accent-opt c-green '+(ev.accent==="green"?"selected":"")+'" data-action="accent-green">Green</button>'+
+          '<button type="button" class="accent-opt c-gold '+(ev.accent==="gold"?"selected":"")+'" data-action="accent-gold">Gold</button>'+
         '</div>'+
       '</div>'+
       '</details>'+
@@ -460,6 +460,37 @@ function renderEventList(){
   if(focusId){var replacement=document.getElementById(focusId);if(!replacement){var eventId=focusId.match(/^event-(\d+)-/);if(eventId)replacement=document.getElementById('event-'+eventId[1]+'-summary');}if(replacement){var card=replacement.closest('.event-editor');for(var openEl=replacement.parentElement;openEl;openEl=openEl.parentElement)if(openEl.tagName==='DETAILS')openEl.open=true;if(replacement.disabled&&card)replacement=card.querySelector('summary');replacement.focus({preventScroll:true});if(selection&&typeof replacement.setSelectionRange==='function')replacement.setSelectionRange(selection[0],selection[1]);}}
 }
 var eventStyleOpen={};
+/* Event cards are rebuilt often, so one set of delegated listeners on the list
+   handles every card's buttons, fields and disclosures (no inline handlers). */
+function eventCardId(node){var card=node&&node.closest?node.closest('details.event-editor[data-event-id]'):null;return card?Number(card.dataset.eventId):null;}
+var EVENT_CARD_ACTIONS={
+  "move-up":function(id){moveEvent(id,'up');},"move-down":function(id){moveEvent(id,'down');},
+  duplicate:function(id){duplicateEvent(id);},feature:function(id){useEventAsFeatured(id);},remove:function(id){removeEvent(id);},"keep-copy":function(id){keepCalendarEvent(id);},
+  link:function(id){toggleEventLink(id);},image:function(id){toggleEventImg(id);},
+  preset:function(id){var ev=events.find(function(item){return item.id===id;});applyPreset(id,ev&&EVENT_TYPES[ev.eventType]?ev.eventType:"event");}
+};
+function handleEventCardClick(e){
+  var button=e.target.closest?e.target.closest('button[data-action]'):null,id=eventCardId(button);
+  if(!button||id===null||button.disabled)return;
+  var action=button.dataset.action,match;
+  if(EVENT_CARD_ACTIONS[action])EVENT_CARD_ACTIONS[action](id);
+  else if((match=action.match(/^type-(\w+)$/)))setEventType(id,match[1]);
+  else if((match=action.match(/^accent-(blue|red|green|gold)$/)))updateEvent(id,'accent',match[1]);
+}
+function handleEventCardInput(e){var field=e.target.dataset&&e.target.dataset.field,id=eventCardId(e.target);if(field&&id!==null)updateEvent(id,field,e.target.value);}
+function handleEventCardChange(e){var field=e.target.dataset&&e.target.dataset.field,id=eventCardId(e.target);if(id===null)return;if(field==="title")sortAfterEventEdit(false);else if(field==="date"||field==="time"||field==="dateISO")sortAfterEventEdit();}
+function handleEventCardToggle(e){
+  var node=e.target;if(!node.isConnected)return;
+  if(node.matches('details.event-editor[data-event-id]')){eventExpansion[node.dataset.eventId]=node.open;syncEventExpansionButton();}
+  else if(node.matches('details.event-style[data-style-for]'))eventStyleOpen[node.dataset.styleFor]=node.open;
+}
+(function(){
+  var list=document.getElementById("event-list");if(!list)return;
+  list.addEventListener("click",handleEventCardClick);
+  list.addEventListener("input",handleEventCardInput);
+  list.addEventListener("change",handleEventCardChange);
+  list.addEventListener("toggle",handleEventCardToggle,true);
+})();
 /* ── SECTIONS ── order of the email body, plus spotlight / opportunities / photo recap blocks. */
 var BLOCK_NAMES={spotlight:"Spotlight",opportunities:"Opportunities",recap:"Photo recap"};
 var BUILT_IN_NAMES={featured:"Featured event",events:"Upcoming events",announce:"Board message",links:"Quick links"};
@@ -649,67 +680,40 @@ function browseFeatureEvents(){
   setWorkspaceView("edit");switchTabByName("events");
   var target=events.length?document.getElementById("event-"+events[0].id+"-summary"):document.querySelector('[onclick="addEvent()"]');if(target)target.focus();
 }
+/* The preview shows renderEmailHTML() output itself, written into a sandboxed
+   frame (no scripts run inside it), so it cannot drift from what Brevo receives. */
+var previewFrameTimer=null;
+function previewEmailHTML(){return renderEmailHTML(collectState(),{preview:true,logoUrl:getPreviewLogoUrl(),darkSimulation:darkSimulation});}
+function fitPreviewFrame(keepHeight){
+  var frame=document.getElementById("preview-frame"),doc=frame&&frame.contentDocument;
+  if(!doc||!doc.documentElement)return;
+  /* The body's height, not the document's: the document is never shorter than the frame, so it could not shrink. */
+  var height=doc.body?Math.ceil(doc.body.getBoundingClientRect().height):doc.documentElement.scrollHeight;
+  if(keepHeight)height=Math.max(height,frame.offsetHeight||0);
+  if(height&&frame.style.height!==height+"px")frame.style.height=height+"px";
+}
+/* A hidden frame measures 0 tall, so refit whenever it is shown or resized. */
+(function(){
+  var frame=document.getElementById("preview-frame");
+  if(frame&&typeof ResizeObserver==="function")new ResizeObserver(function(){fitPreviewFrame();}).observe(frame);
+})();
+function writePreviewFrame(html){
+  var frame=document.getElementById("preview-frame"),doc=frame&&frame.contentDocument;if(!doc)return;
+  var base='<base href="'+escHtml(String(location.href).split("#")[0])+'" target="_blank">';
+  doc.open();doc.write(html.replace(/<head>/i,'<head>'+base));doc.close();
+  Array.prototype.forEach.call(doc.images,function(image){
+    if(image.getAttribute("role")==="presentation")return;
+    image.addEventListener("load",function(){recordImageLoad(image,true);fitPreviewFrame();});
+    image.addEventListener("error",function(){recordImageLoad(image,false);image.style.display="none";fitPreviewFrame();});
+  });
+  /* Keep the old height until images settle so the editor does not jump while typing. */
+  fitPreviewFrame(true);
+  clearTimeout(previewFrameTimer);previewFrameTimer=setTimeout(function(){fitPreviewFrame();},600);
+}
 function renderPreview(){
   syncContentControls();
-  var T=THEMES[activeTheme];
   document.getElementById("preview-panel").style.setProperty("--email-width",getEmailWidth()+"px");
-  var logoUrl=getPreviewLogoUrl(),issueBar=g("issue-bar-text");
-  var annTitle=g("ann-title"),annQuote=g("ann-quote"),annAuthor=g("ann-author");
-  var featTitle=g("feat-title"),featDate=g("feat-date"),featLoc=g("feat-location");
-  var featDesc=g("feat-desc"),featBtnText=g("feat-btn-text");
-  var featImgUrl=Core.safeUrl(g("feat-img-url")),featImgAlt=g("feat-img-alt");
-  var featButtonHTML=showFeatButton?'<span class="pv-feat-btn" style="background:'+T.accent+';color:'+T.buttonText+';">'+escHtml(featBtnText)+'</span>':"";
-
-  var featuredHTML=showFeatured?
-    '<div class="pv-featured" style="background:'+T.featuredBg+';border:1px solid '+T.cardBorder+';"><div class="pv-feat-content">'+
-    '<div class="pv-feat-tag" style="color:'+T.tag+';">Featured Event</div>'+
-    '<div class="pv-feat-title" style="color:'+T.title+';">'+escHtml(featTitle)+'</div>'+
-    '<div class="pv-feat-date" style="color:'+T.title+';">'+escHtml(featDate)+'</div>'+
-    '<div class="pv-feat-loc" style="color:'+T.muted+';">'+escHtml(featLoc)+'</div>'+
-    (showFeatImg&&featImgUrl?'<img class="pv-feat-img" src="'+escHtml(featImgUrl)+'" alt="'+escHtml(featImgAlt)+'" onload="recordImageLoad(this,true)" onerror="recordImageLoad(this,false);this.style.display=\'none\'"/>':'')+
-    '<div class="pv-feat-desc" style="color:'+T.text+';">'+escHtml(featDesc)+'</div>'+
-    featButtonHTML+
-    '</div></div>':"";
-
-  var eventsHTML=events.length===0?'<div class="empty-state">No events yet \u2014 add one in the Events tab</div>':
-    events.map(function(ev){
-      var bar=getAccentColor(ev.accent),dc=getDateColor(ev.accent);
-      var dateParts=Core.splitEventDate(ev.date),typeLabel=getEventTypeLabel(ev.eventType),weekday=Core.eventWeekday(ev),description=Core.usefulDescription(ev.title,ev.description),linkLabel=Core.eventLinkLabel(ev);
-      var meta=[ev.time,ev.location].filter(Boolean).join(" \u00b7 ");
-      var imgUrl=Core.safeUrl(ev.imgUrl),linkUrl=Core.safeUrl(ev.linkUrl);
-      var dateHTML=dateParts.day?
-        '<div class="pv-event-month" style="color:'+dc+';">'+escHtml(dateParts.month)+'</div><div class="pv-event-day" style="color:'+T.title+';">'+escHtml(dateParts.day)+'</div>':
-        '<div class="pv-event-date-full" style="color:'+dc+';">'+escHtml(dateParts.label)+'</div>';
-      return '<div class="pv-event" style="background:'+T.cardBg+';border:1px solid '+T.cardBorder+';overflow:hidden;">'+
-        (ev.showImg&&imgUrl?'<img class="pv-event-img" src="'+escHtml(imgUrl)+'" alt="'+escHtml(ev.imgAlt)+'" onload="recordImageLoad(this,true)" onerror="recordImageLoad(this,false);this.style.display=\'none\'"/>':'')+
-        '<div class="pv-event-body"><div class="pv-event-type" style="background:'+bar+';color:'+getAccentTextColor(ev.accent)+';">'+escHtml(typeLabel)+'</div>'+
-        '<div class="pv-event-layout"><div class="pv-event-date-block">'+dateHTML+(weekday?'<div class="pv-event-weekday" style="color:'+T.muted+';">'+escHtml(weekday)+'</div>':'')+'</div><div class="pv-event-content">'+
-        '<div class="pv-event-title" style="color:'+T.title+';">'+escHtml(ev.title)+'</div>'+
-        (meta?'<div class="pv-event-meta" style="color:'+T.muted+';">'+escHtml(meta)+'</div>':'')+
-        (description?'<div class="pv-event-desc" style="color:'+T.subtle+';">'+escHtml(description)+'</div>':'')+
-        (ev.showLink&&linkUrl?'<div style="margin-top:10px;">'+emailButtonHTML(linkUrl,linkLabel,bar,getAccentTextColor(ev.accent),linkLabel+' — '+ev.title)+'</div>':'')+
-        '</div></div></div></div>';
-    }).join("");
-
-  var annHTML=showAnnounce?
-    '<div class="pv-announcement" style="background:'+T.cardBg+';border:1px solid '+T.cardBorder+';"><div class="pv-ann-title" style="color:'+T.title+';">'+escHtml(annTitle)+'</div>'+
-    '<div class="pv-ann-inner"><div class="pv-ann-bar" style="background:'+T.accent+';"></div>'+
-    '<div><div class="pv-ann-quote" style="color:'+T.text+';">'+escHtml(annQuote)+'</div>'+
-    (annAuthor.trim()?'<div class="pv-ann-author" style="color:'+T.soft+';">\u2014 <strong style="color:'+T.title+';">'+escHtml(annAuthor)+'</strong></div>':'')+'</div></div></div>':"";
-
-  var previewFields=collectState().fields;
-  var qlHTML=showLinks?renderActionCardsHTML(previewFields,true):'';
-
-  document.getElementById("preview-inner").innerHTML=stabilizeEmailColors(
-    (g('s-mirror-link')==='1'?'<div class="pv-mirror" style="color:'+T.muted+';background:'+T.bg+';">View in browser</div>':'')+
-    '<div class="pv-header email-logo-surface" style="background:'+T.headerBg+';"><div class="pv-topbar" style="background:'+T.accent+';"></div>'+
-    '<div class="pv-logo-wrap">'+(logoUrl?'<img src="'+escHtml(logoUrl)+'" alt="ASME OSU" onload="recordImageLoad(this,true)" onerror="recordImageLoad(this,false);this.style.display=\'none\'"/>'
-      :'<div style="font-family:Georgia,serif;color:'+T.title+';font-size:22px;">ASME at OSU</div>')+
-    '</div><div class="pv-issue" style="background:'+T.accent+';">'+escHtml(issueBar)+'</div></div>'+
-    '<div class="pv-body" style="background:'+T.bodyBg+';">'+
-    orderedSectionsHTML(Core.sanitizeState(collectState()),{featured:featuredHTML,events:'<div class="pv-section-title" style="color:'+T.title+';border-bottom-color:'+T.border+';">Upcoming Events</div>'+eventsHTML,announce:annHTML,links:qlHTML},T,true)+
-    '</div>'+
-    renderNewsletterFooterHTML(previewFields,true));
+  writePreviewFrame(previewEmailHTML());
   renderLiveTools();
 }
 
@@ -730,6 +734,7 @@ function setPreviewMode(mode){
   var desktop=document.getElementById("preview-desktop-btn"),mobile=document.getElementById("preview-mobile-btn");
   if(desktop)desktop.setAttribute("aria-pressed",String(previewMode==="desktop"));
   if(mobile)mobile.setAttribute("aria-pressed",String(previewMode==="mobile"));
+  setTimeout(function(){fitPreviewFrame();},0);
 }
 function toggleDarkSimulation(){
   darkSimulation=!darkSimulation;
@@ -914,7 +919,7 @@ function enabledNewsletterImages(){
   return images;
 }
 function getReadinessChecks(){
-  var checks=NewsletterReadiness.check(collectState(),{activeLogo:getActiveLogoUrl(),calendarSourceStatus:calendarSourceStatus,eventWarnings:eventWarnings});
+  var state=collectState(),checks=NewsletterReadiness.check(state,{activeLogo:getActiveLogoUrl(),calendarSourceStatus:calendarSourceStatus,eventWarnings:eventWarnings,emailBytes:NewsletterReadiness.utf8Bytes(renderEmailHTML(state))});
   enabledNewsletterImages().forEach(function(image){if(imageLoadResults[image.url]&&!imageLoadResults[image.url].ok)checks.push({ok:false,label:image.label+" could not load",detail:"Check the image URL or choose another image.",tab:image.tab,field:image.field,eventId:image.eventId});});
   var logoHint=NewsletterWorkflows.imageHint(getActiveLogoUrl());
   if(logoHint)checks.push({ok:false,label:"Logo may use a sharing-page URL",detail:logoHint,tab:"settings",field:activeTheme==="light"&&Core.safeUrl(g("s-logo-light"))?"s-logo-light":"s-logo",eventId:null});

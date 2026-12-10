@@ -107,10 +107,10 @@ Then open `http://localhost:8000`.
 
 - `index.html` and `styles.css` — builder markup and responsive styling
 - `newsletter-layout.js` — pointer/keyboard sidebar resizing and saved layout preferences
-- `newsletter-editor.js` — editor actions, preview and readiness navigation
+- `newsletter-editor.js` — editor actions, the preview frame and readiness navigation
 - `newsletter-calendar.js` — calendar feed, batch imports and reviewed updates
 - `newsletter-storage.js` — autosave, revision history and draft handoff
-- `newsletter-email.js` — email rendering from a supplied state snapshot
+- `newsletter-email.js` — the one email renderer (export and preview) and the preview-only dark simulation
 - `newsletter-readiness.js` — pure validation and field destinations
 - `newsletter-links.js` — link-check invalidation and async race protection
 - `newsletter-library.js` — named local issue storage
@@ -183,3 +183,13 @@ The email, preview, chat digest, link checker, image checks, readiness and sampl
 Optional. When the chapter account owner deploys the Google Apps Script page in [`integrations/apps-script/`](integrations/apps-script/NEWSLETTER_TEAM.md) and its address is saved in **Setup → Organization → Team drafts page**, **Send** gains a **Team review** card. **Download for team review** saves the draft plus the exact email HTML, subject and inbox preview. On the team page officers upload it, mark it ready, and a second officer approves it. An approver can then create a Brevo **draft** campaign and send a test to the chapter inbox. Nothing is sent to members from the builder or the page.
 
 The page runs as each signed-in officer, requires Google sign-in and admits only addresses on the owner's officer list, with no shared passwords or tokens. It keeps a private, hash-chained journal and uses server-side revisions and per-request IDs, following the Officer Hub's settings write contract. Nothing is deployed from this repository; setup and the rehearsal checklist are in [NEWSLETTER_TEAM.md](integrations/apps-script/NEWSLETTER_TEAM.md).
+
+## One renderer and email checks (v2 phase 6)
+
+The preview is the exported email itself: `renderEmailHTML(state, {preview: true})` is written into a sandboxed frame (`allow-same-origin` only, so nothing inside it runs scripts). Preview mode changes only three things: quick-link and footer icons load from the local `assets/email-icons/` copies, the logo follows the preview's dark simulation, and **Email dark mode** recolors light surfaces and dark text the way many mail clients do. Surfaces the email deliberately keeps (the logo backplate and dark brand colors) stay as sent. Image load failures are recorded by listeners the editor attaches to the frame's images, so the email never carries `onload`/`onerror` attributes.
+
+Readiness reports the email's size and warns above 90 KB, because Gmail clips messages at about 102 KB. Tests check, for every theme with every optional section on, that the email has no scripts or inline handlers, every image has `alt`, and every link is `http(s)`, `mailto` or a Brevo variable such as `{{ unsubscribe }}`.
+
+Event cards carry `data-action` and `data-field` attributes; one set of delegated listeners on `#event-list` handles their buttons, fields and open/closed state, so rebuilt cards contain no inline handlers.
+
+A real Brevo test send is still the only check of Outlook and Gmail rendering.

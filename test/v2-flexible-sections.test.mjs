@@ -47,7 +47,7 @@ test('the email follows the section order, and the preview matches it',async()=>
   w.moveSection('announce',-1);
   html=w.generateHTML();
   assert.ok(html.indexOf('From the Board')<html.indexOf('Upcoming Events'),'board message now comes before events');
-  const preview=d.getElementById('preview-inner').textContent;
+  const preview=d.getElementById('preview-frame').contentDocument.body.textContent;
   assert.ok(preview.indexOf('From the Board')<preview.indexOf('Upcoming Events'));
   w.undoDraftChange();
   html=w.generateHTML();assert.ok(html.indexOf('Upcoming Events')<html.indexOf('From the Board'),'Undo restores the order');
@@ -68,7 +68,7 @@ test('a spotlight is added after events, edited in place and rendered in email, 
   const html=w.generateHTML();
   assert.match(html,/Sponsor Spotlight/);assert.match(html,/Cummins/);assert.match(html,/alt="Cummins logo"/);assert.match(html,/href="https:\/\/example.com\/cummins"/);
   assert.doesNotMatch(html,/onload=|<script/i,'preview-only hooks never reach the email');
-  assert.match(d.getElementById('preview-inner').innerHTML,/recordImageLoad/);
+  const frame=d.getElementById('preview-frame').contentDocument;assert.ok(frame.querySelector('img[alt="Cummins logo"]'),'the preview shows the same spotlight image');assert.doesNotMatch(frame.documentElement.outerHTML,/onload=|onerror=|<script/i,'the preview frame carries no inline handlers');
   assert.match(d.querySelector('[data-section-id="spotlight-1"] .section-row-name').textContent,/Sponsor spotlight · Cummins/);
   assert.ok(w.collectEnabledLinks().some(l=>l.url==='https://example.com/cummins'));
   assert.ok(w.enabledNewsletterImages().some(i=>i.field==='block-spotlight-1-imgUrl'));

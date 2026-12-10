@@ -104,6 +104,8 @@ Design, matching the Hub's contract:
 4. **Asset version bump, README, USER_GUIDE and in-app guide** updated for the four-step flow.
 5. **Verification:** `npm run check`, plus a browser pass of the main path (Auto-fill → Write → Review → Copy) at desktop and phone widths. Real Outlook/Gmail rendering still needs a Brevo test send.
 
+**As built (December 9, 2026):** the preview writes `renderEmailHTML(state, {preview: true})` into a sandboxed frame with `document.write` rather than `srcdoc`, so the frame is ready synchronously (and testable in JSDOM). Preview mode only swaps in local icon copies, the preview logo and the dark simulation, which now recolors the email's own inline styles instead of matching parallel `.pv-*` classes. The frame refits its height with a `ResizeObserver` and keeps its previous height while images load, so typing does not make the editor jump. The size check is reported in Review on every issue. All event-card handlers, including inputs and disclosure toggles, are delegated. The browser pass covered Auto-fill → Write → Review → Copy at phone width and the preview at 1440 px.
+
 ## Out of scope
 
 Framework or build tooling, a hosted backend outside Google, sending email from the builder, live multi-user editing.

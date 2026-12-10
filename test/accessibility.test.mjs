@@ -20,7 +20,7 @@ test('event fields have names and stable focus survives edits, toggles, sorting 
   d.dispatchEvent(new w.Event('pointerdown',{bubbles:true}));
   const oldTitle=d.getElementById('event-101-title');w.sortAfterEventEdit(false);await tick(w);assert.equal(d.getElementById('event-101-title'),oldTitle,'pointer activation keeps original click target until release');
   d.dispatchEvent(new w.Event('pointerup',{bubbles:true}));await tick(w);
-  const img=d.querySelector('[data-event-id="101"] [onclick="toggleEventImg(101)"]');img.focus();img.click();assert.equal(d.activeElement.id,img.id);assert.match(d.activeElement.getAttribute('aria-label'),/image.*Updated/);
+  const img=d.querySelector('[data-event-id="101"] [data-action="image"]');img.focus();img.click();assert.equal(d.activeElement.id,img.id);assert.match(d.activeElement.getAttribute('aria-label'),/image.*Updated/);
   const url=d.getElementById('event-101-imgUrl');url.focus();url.setSelectionRange(0,0);w.sortEventsChronologically(false);assert.equal(d.activeElement.id,url.id);assert.equal(d.querySelector('[data-event-id="101"]').open,true);
   w.removeEvent(101);assert.equal(d.activeElement.id,'event-102-summary');w.removeEvent(102);assert.equal(d.activeElement.getAttribute('onclick'),'addEvent()');
   w.addEvent();assert.match(d.activeElement.id,/event-\d+-title/);assert.equal(d.activeElement.closest('details').open,true);
@@ -55,7 +55,7 @@ test('compact utilities preserve menu actions, focus and readiness access',async
   d.getElementById('mobile-readiness').click();assert.equal(d.getElementById('checklist-title').textContent,'Newsletter Readiness');w.closeChecklist();
   const card=d.querySelector('#event-list > details');card.open=true;
   const actions=card.querySelector('.event-actions-menu');actions.querySelector('summary').click();assert.equal(actions.open,true);
-  const count=w.events.length;actions.querySelector('[onclick^="duplicateEvent"]').click();assert.equal(w.events.length,count+1);assert.match(d.activeElement.id,/event-\d+-title/);
+  const count=w.events.length;actions.querySelector('[data-action="duplicate"]').click();assert.equal(w.events.length,count+1);assert.match(d.activeElement.id,/event-\d+-title/);
   const utilities=d.getElementById('list-options');assert.equal(utilities.getAttribute('role'),'group');const before=w.autoSortEvents;const toggle=d.getElementById('auto-sort-toggle');toggle.focus();toggle.click();assert.equal(w.autoSortEvents,!before);assert.equal(d.activeElement,toggle);
   assert.equal(d.querySelector('#tools-menu [onclick="reviewNewsletterLinks()"]').textContent,'Check newsletter links');
  }finally{w.close();}
