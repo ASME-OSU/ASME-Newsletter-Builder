@@ -1,0 +1,311 @@
+/* Newsletter team drafts and Brevo draft campaigns: the rules, with no Google globals.
+ *
+ * NewsletterTeam.gs.example supplies `io` (lock, clock, journal sheet, Drive files,
+ * Brevo HTTP, SHA-256) and `ctx` ({actor, config}) after it has verified the signed-in
+ * officer. Everything here can be exercised in Node with fakes.
+ *
+ * Storage is an append-only journal. Each record carries a hash chain over the record
+ * before it, so a row edited or deleted directly in the Sheet stops every write until
+ * the owner reconciles it (see NEWSLETTER_TEAM.md). Revisions are counted by the server,
+ * never taken from the client. Every mutation needs a requestId; repeating one returns
+ * the original result instead of acting twice.
+ *
+ * Nothing here sends a campaign. Brevo calls are limited to: create a *draft* campaign,
+ * list draft campaigns (to reconcile an unknown outcome) and send a test to the
+ * signed-in officer only.
+ */
+var NewsletterTeamEngine = (function () {
+  'use strict';
+
+  var DRAFT_KIND = 'asme-newsletter-draft';
+  var MAX_DRAFT_VERSION = 5;
+  var MAX_UPLOAD_CHARS = 600000;
+  var MAX_HTML_CHARS = 400000;
+  var STATUSES = ['draft', 'review', 'approved'];
+  var STATUS_LABELS = { draft: 'Draft', review: 'Ready for review', approved: 'Approved' };
+  var GENESIS = 'newsletter-team-journal-v1';
+
+  function fail(message, code) { var error = new Error(message); error.code = code || 'invalid'; throw error; }
+  function text(value) { return value == null ? '' : String(value); }
+  function email(value) { return text(value).trim().toLowerCase(); }
+  function isObject(value) { return Boolean(value) && typeof value === 'object' && !Array.isArray(value); }
+  function onlyKeys(value, allowed, label) {
+    Object.keys(value).forEach(function (key) { if (allowed.indexOf(key) < 0) fail(label + ' has an unexpected field: ' + key + '.'); });
+  }
+  // Sheet cells: no control characters, and never something Sheets would read as a formula.
+  function cell(value, max) {
+    var clean = text(value).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, max || 200);
+    return /^[=+\-@]/.test(clean) ? "'" + clean : clean;
+  }
+  function canonical(value) {
+    if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
+    if (isObject(value)) return '{' + Object.keys(value).sort().map(function (key) { return JSON.stringify(key) + ':' + canonical(value[key]); }).join(',') + '}';
+    return JSON.stringify(value === undefined ? null : value);
+  }
+  function requestId(value) {
+    if (typeof value !== 'string' || !/^[A-Za-z0-9-]{16,64}$/.test(value)) fail('This action is missing its request ID. Reload the page and try again.');
+    return value;
+  }
+
+  /* ── Configuration (private Script Properties) ── */
+  function validateConfig(config) {
+    if (!isObject(config) || config.schema !== 1) fail('Newsletter team configuration is missing or has the wrong schema.', 'config');
+    var officers = (config.officers || []).map(email).filter(Boolean);
+    if (!officers.length) fail('No officers are configured.', 'config');
+    var approvers = (config.approvers && config.approvers.length ? config.approvers : officers).map(email);
+    approvers.forEach(function (address) { if (officers.indexOf(address) < 0) fail('Every approver must also be a configured officer.', 'config'); });
+    ['folderId', 'journalId'].forEach(function (key) { if (!/^[A-Za-z0-9_-]{20,200}$/.test(text(config[key]))) fail('Configuration needs a valid ' + key + '.', 'config'); });
+    var brevo = null;
+    if (config.brevo) {
+      var listIds = (config.brevo.listIds || []).map(Number);
+      if (!listIds.length || listIds.some(function (id) { return !Number.isInteger(id) || id <= 0; })) fail('Brevo needs at least one numeric list ID.', 'config');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text(config.brevo.senderEmail))) fail('Brevo needs a verified sender email.', 'config');
+      // Tests go to one chapter inbox, not to whoever pressed the button.
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text(config.brevo.testEmail))) fail('Brevo needs a testEmail: the chapter inbox that receives test emails.', 'config');
+      brevo = { senderName: cell(config.brevo.senderName || 'ASME at Ohio State', 70), senderEmail: email(config.brevo.senderEmail), replyTo: config.brevo.replyTo ? email(config.brevo.replyTo) : '', testEmail: email(config.brevo.testEmail), listIds: listIds };
+    }
+    return { officers: officers, approvers: approvers, requireSecondPerson: config.requireSecondPerson !== false, folderId: config.folderId, journalId: config.journalId, brevo: brevo };
+  }
+  function authorize(actor, config) {
+    var who = email(actor);
+    if (!who || config.officers.indexOf(who) < 0) fail('This Google account is not on the newsletter team. Ask the chapter account owner to add it.', 'forbidden');
+    return who;
+  }
+
+  /* ── Upload format: a builder draft plus the exact email it renders ── */
+  function parseUpload(raw) {
+    if (typeof raw !== 'string' || !raw.length) fail('Choose a team draft file from the Newsletter Builder.');
+    if (raw.length > MAX_UPLOAD_CHARS) fail('That file is larger than the 600 KB limit for a team draft.');
+    var doc;
+    try { doc = JSON.parse(raw); } catch (error) { fail('That file is not valid JSON. Use Send → Download for team review in the builder.'); }
+    if (!isObject(doc) || doc.kind !== DRAFT_KIND) fail('That is not a Newsletter Builder draft.');
+    onlyKeys(doc, ['kind', 'version', 'exportedAt', 'state', 'email'], 'The draft');
+    if (!Number.isInteger(doc.version) || doc.version < 1) fail('The draft has no valid version.');
+    if (doc.version > MAX_DRAFT_VERSION) fail('This draft is from a newer builder than this page supports.');
+    if (!isObject(doc.state) || !isObject(doc.state.fields) || !Array.isArray(doc.state.events)) fail('The draft has no issue content.');
+    if (!isObject(doc.email)) fail('This draft has no email. In the builder use Send → Download for team review, not Export draft.');
+    onlyKeys(doc.email, ['subject', 'preheader', 'html', 'builderVersion'], 'The draft email');
+    var subject = text(doc.email.subject).trim(), preheader = text(doc.email.preheader).trim(), html = text(doc.email.html);
+    if (!subject || subject.length > 200) fail('Add a subject (200 characters or fewer) before sharing the draft.');
+    if (subject !== text(doc.state.fields['s-subject']).trim()) fail('The email subject does not match the draft. Download the team draft again.');
+    if (preheader.length > 300) fail('The inbox preview is longer than 300 characters.');
+    if (!html || html.length > MAX_HTML_CHARS) fail('The email HTML is missing or larger than 400 KB.');
+    if (!/^\s*<!doctype html>/i.test(html)) fail('The email HTML does not look like a builder export.');
+    if (/<script\b|<iframe\b|<object\b|<embed\b|\son[a-z]+\s*=|javascript:/i.test(html)) fail('The email HTML contains scripts or active content and was refused.');
+    return { doc: doc, subject: subject, preheader: preheader, html: html, issueName: cell(subject || doc.state.fields['issue-bar-text'], 120) };
+  }
+
+  /* ── Journal ── */
+  function replay(records, digest) {
+    var chain = GENESIS, drafts = {}, requests = {}, order = [], chains = {};
+    records.forEach(function (record, index) {
+      var body = Object.assign({}, record); delete body.chain;
+      chain = digest(chain + '\n' + canonical(body));
+      if (record.chain !== chain) fail('The team journal was changed outside this page at row ' + (index + 2) + '. Writes are paused until the chapter account owner reconciles it.', 'journal');
+      chains[chain] = true;
+      if (record.requestId) requests[record.requestId] = record;
+      var draft = drafts[record.draftId];
+      if (record.op === 'upload') {
+        if (!draft) { draft = drafts[record.draftId] = { draftId: record.draftId, revision: 0, history: [] }; order.push(record.draftId); }
+        draft.status = 'draft'; draft.issueName = record.issueName; draft.subject = record.subject;
+        draft.contentRevision = record.revision; draft.uploadedBy = record.editor; draft.uploadedAt = record.serverTime;
+        draft.jsonFileId = record.jsonFileId; draft.htmlFileId = record.htmlFileId; draft.htmlChars = record.htmlChars;
+        draft.approvedBy = ''; draft.approvedAt = '';
+      } else if (record.op === 'status') {
+        draft.status = record.status;
+        if (record.status === 'approved') { draft.approvedBy = record.editor; draft.approvedAt = record.serverTime; } else { draft.approvedBy = ''; draft.approvedAt = ''; }
+      } else if (record.op === 'campaign') {
+        draft.campaignId = record.campaignId; draft.campaignRevision = record.contentRevision; draft.campaignBy = record.editor; draft.campaignAt = record.serverTime;
+        draft.pendingRequestId = '';
+      } else if (record.op === 'campaign-pending') {
+        draft.pendingRequestId = record.requestId;
+      } else if (record.op === 'campaign-abandoned') {
+        draft.pendingRequestId = '';
+      }
+      if (draft) { draft.revision = record.revision; draft.updatedAt = record.serverTime; draft.updatedBy = record.editor; draft.history.push({ revision: record.revision, op: record.op, status: record.status || '', editor: record.editor, serverTime: record.serverTime }); }
+    });
+    return { chain: chain, drafts: drafts, requests: requests, order: order, chains: chains };
+  }
+  function append(io, journal, record) {
+    record.serverTime = io.now();
+    var body = Object.assign({}, record);
+    record.chain = io.digest(journal.chain + '\n' + canonical(body));
+    io.appendRecord(record);
+    if (io.writeHead) io.writeHead(record.chain);
+    journal.chain = record.chain;
+    return record;
+  }
+  function summary(draft) {
+    return {
+      draftId: draft.draftId, revision: draft.revision, issueName: draft.issueName, status: draft.status, statusLabel: STATUS_LABELS[draft.status],
+      uploadedBy: draft.uploadedBy, uploadedAt: draft.uploadedAt, approvedBy: draft.approvedBy || '', approvedAt: draft.approvedAt || '',
+      updatedBy: draft.updatedBy, updatedAt: draft.updatedAt, htmlChars: draft.htmlChars, htmlFileId: draft.htmlFileId,
+      campaignId: draft.campaignId || null, campaignCurrent: Boolean(draft.campaignId) && draft.campaignRevision === draft.contentRevision,
+      pending: Boolean(draft.pendingRequestId)
+    };
+  }
+  // The head is kept where officers cannot edit it. A head the journal no longer contains
+  // means rows were removed; a journal longer than the head is a write that was interrupted.
+  function load(io) {
+    var journal = replay(io.readRecords(), io.digest), head = io.readHead ? io.readHead() : '';
+    if (head && !journal.chains[head]) fail('Rows are missing from the team journal. Writes are paused until the chapter account owner reconciles it.', 'journal');
+    return journal;
+  }
+  function current(journal, draftId, baseRevision) {
+    var draft = journal.drafts[text(draftId)];
+    if (!draft) fail('That draft no longer exists in the team journal.', 'missing');
+    if (baseRevision !== draft.revision) { var error = new Error('Someone changed this draft (now revision ' + draft.revision + '). Your action was not applied; reload to see the latest.'); error.code = 'conflict'; error.current = summary(draft); throw error; }
+    return draft;
+  }
+  // A repeated requestId returns the first outcome; it never acts twice.
+  function repeated(journal, id, actor, op) {
+    var seen = journal.requests[id];
+    if (!seen) return null;
+    if (seen.editor !== actor || (seen.op !== op && !(op === 'campaign' && seen.op === 'campaign-pending'))) fail('That request ID was already used for a different action.');
+    return seen;
+  }
+
+  /* ── Operations ── */
+  function list(ctx, io) {
+    authorize(ctx.actor, ctx.config);
+    var journal = load(io);
+    return journal.order.map(function (id) { return summary(journal.drafts[id]); }).reverse();
+  }
+
+  function upload(ctx, io, request) {
+    var actor = authorize(ctx.actor, ctx.config), id = requestId(request.requestId), parsed = parseUpload(request.text);
+    return io.lock(function () {
+      var journal = load(io), seen = repeated(journal, id, actor, 'upload');
+      if (seen) return { repeated: true, draft: summary(journal.drafts[seen.draftId]) };
+      var draftId, revision;
+      if (request.draftId) { var draft = current(journal, request.draftId, request.baseRevision); draftId = draft.draftId; revision = draft.revision + 1; }
+      else { if (request.baseRevision !== 0) fail('A new draft starts at revision 0.'); draftId = io.uuid(); revision = 1; }
+      var base = cell(parsed.issueName, 80) + ' — r' + revision;
+      var jsonFileId = io.saveFile(base + '.json', request.text, 'application/json');
+      var htmlFileId = io.saveFile(base + '.html', parsed.html, 'text/html');
+      append(io, journal, { op: 'upload', requestId: id, draftId: draftId, revision: revision, editor: actor, issueName: parsed.issueName, subject: cell(parsed.subject, 200), jsonFileId: jsonFileId, htmlFileId: htmlFileId, htmlChars: parsed.html.length, status: 'draft' });
+      return { repeated: false, draft: summary(load(io).drafts[draftId]) };
+    });
+  }
+
+  function setStatus(ctx, io, request) {
+    var actor = authorize(ctx.actor, ctx.config), id = requestId(request.requestId), status = text(request.status);
+    if (STATUSES.indexOf(status) < 0) fail('Choose Draft, Ready for review or Approved.');
+    return io.lock(function () {
+      var journal = load(io), seen = repeated(journal, id, actor, 'status');
+      if (seen) return { repeated: true, draft: summary(journal.drafts[seen.draftId]) };
+      var draft = current(journal, request.draftId, request.baseRevision);
+      if (draft.status === status) fail('This draft is already ' + STATUS_LABELS[status] + '.');
+      if (status === 'approved') {
+        if (draft.status !== 'review') fail('Mark the draft Ready for review before approving it.');
+        if (ctx.config.approvers.indexOf(actor) < 0) fail('Your account is not an approver for this chapter.', 'forbidden');
+        if (ctx.config.requireSecondPerson && draft.uploadedBy === actor) fail('Someone other than the person who uploaded this revision must approve it.', 'forbidden');
+      }
+      append(io, journal, { op: 'status', requestId: id, draftId: draft.draftId, revision: draft.revision + 1, editor: actor, status: status, note: cell(request.note, 300) });
+      return { repeated: false, draft: summary(load(io).drafts[draft.draftId]) };
+    });
+  }
+
+  function download(ctx, io, request) {
+    authorize(ctx.actor, ctx.config);
+    var journal = load(io), draft = journal.drafts[text(request.draftId)];
+    if (!draft) fail('That draft no longer exists in the team journal.', 'missing');
+    var label = STATUS_LABELS[draft.status];
+    return { name: draft.issueName.replace(/^'/, '').replace(/[\\/:*?"<>|]+/g, '-') + ' — r' + draft.contentRevision + ' ' + label + '.json', text: io.readFile(draft.jsonFileId), status: draft.status, revision: draft.revision };
+  }
+
+  function campaignName(draft, id) { return ('ASME newsletter · ' + draft.issueName.replace(/^'/, '')).slice(0, 150) + ' · r' + draft.contentRevision + ' · ' + id.slice(0, 8); }
+  function findCampaign(io, token) {
+    var response = io.brevo('get', '/emailCampaigns?type=classic&status=draft&limit=100&offset=0&sort=desc');
+    if (response.status !== 200 || !isObject(response.json)) fail('Brevo could not be checked (HTTP ' + response.status + '). Nothing was created by this check.', 'brevo');
+    var matches = (response.json.campaigns || []).filter(function (campaign) { return text(campaign.name).slice(-8) === token; });
+    return matches.length === 1 ? matches[0].id : null;
+  }
+  function requireBrevo(ctx, actor) {
+    if (!ctx.config.brevo) fail('Brevo is not configured for this page.', 'config');
+    if (ctx.config.approvers.indexOf(actor) < 0) fail('Only approvers can create Brevo campaigns.', 'forbidden');
+  }
+
+  function createCampaign(ctx, io, request) {
+    var actor = authorize(ctx.actor, ctx.config), id = requestId(request.requestId);
+    requireBrevo(ctx, actor);
+    return io.lock(function () {
+      var journal = load(io), seen = repeated(journal, id, actor, 'campaign');
+      if (seen) {
+        var done = journal.requests[id + ':done'], seenDraft = journal.drafts[seen.draftId];
+        if (done) return { repeated: true, campaignId: done.campaignId, draft: summary(seenDraft) };
+        if (seenDraft.pendingRequestId !== id) fail('This attempt was closed without a campaign. Start a new attempt.', 'closed');
+        return reconcile(io, journal, seenDraft, seen, actor);
+      }
+      var draft = current(journal, request.draftId, request.baseRevision);
+      if (draft.status !== 'approved') fail('Only an approved draft can become a Brevo campaign.');
+      if (draft.pendingRequestId) fail('An earlier Brevo request for this draft has an unknown outcome. Resolve it first.', 'pending');
+      if (draft.campaignId && draft.campaignRevision === draft.contentRevision) fail('Brevo campaign ' + draft.campaignId + ' already holds this revision.');
+      var parsed = parseUpload(io.readFile(draft.jsonFileId));
+      var pending = append(io, journal, { op: 'campaign-pending', requestId: id, draftId: draft.draftId, revision: draft.revision + 1, editor: actor, contentRevision: draft.contentRevision, name: campaignName(draft, id) });
+      var brevo = ctx.config.brevo, body = {
+        name: pending.name, subject: parsed.subject, previewText: parsed.preheader, htmlContent: parsed.html, /* no tag: Brevo's free plan refuses tags (HTTP 405); the name token identifies the request */
+        sender: { name: brevo.senderName, email: brevo.senderEmail }, recipients: { listIds: brevo.listIds }
+      };
+      if (brevo.replyTo) body.replyTo = brevo.replyTo;
+      var response;
+      try { response = io.brevo('post', '/emailCampaigns', body); }
+      catch (error) { fail('Brevo did not answer, so it is unknown whether the campaign was created. Use “Check Brevo again” before trying anything else.', 'pending'); }
+      if (response.status === 201 && response.json && Number.isInteger(response.json.id)) {
+        append(io, journal, { op: 'campaign', requestId: id + ':done', pendingRequestId: id, draftId: draft.draftId, revision: draft.revision + 2, editor: actor, contentRevision: draft.contentRevision, campaignId: response.json.id });
+        return { repeated: false, campaignId: response.json.id, draft: summary(load(io).drafts[draft.draftId]) };
+      }
+      if (response.status >= 400 && response.status < 500) {
+        append(io, journal, { op: 'campaign-abandoned', requestId: id + ':rejected', pendingRequestId: id, draftId: draft.draftId, revision: draft.revision + 2, editor: actor, note: cell('Brevo rejected the request (HTTP ' + response.status + ')', 300) });
+        fail('Brevo rejected the campaign (HTTP ' + response.status + '): ' + cell(response.json && response.json.message, 200), 'brevo');
+      }
+      fail('Brevo returned HTTP ' + response.status + ', so it is unknown whether the campaign was created. Use “Check Brevo again”.', 'pending');
+    });
+  }
+  // Called for a repeated requestId whose campaign outcome is still unknown.
+  function reconcile(io, journal, draft, pending, actor) {
+    var found = findCampaign(io, pending.requestId.slice(0, 8));
+    if (found === null) fail('No Brevo draft carries this request’s name yet. Check Campaigns in Brevo. If none was created, choose “Not created in Brevo” to allow a new attempt.', 'pending');
+    append(io, journal, { op: 'campaign', requestId: pending.requestId + ':done', pendingRequestId: pending.requestId, draftId: draft.draftId, revision: draft.revision + 1, editor: actor, contentRevision: pending.contentRevision, campaignId: found });
+    return { repeated: true, reconciled: true, campaignId: found, draft: summary(load(io).drafts[draft.draftId]) };
+  }
+  function abandonPending(ctx, io, request) {
+    var actor = authorize(ctx.actor, ctx.config), id = requestId(request.requestId);
+    requireBrevo(ctx, actor);
+    if (request.confirmedAbsent !== true) fail('Confirm in Brevo that no campaign was created first.');
+    return io.lock(function () {
+      var journal = load(io), draft = current(journal, request.draftId, request.baseRevision);
+      if (!draft.pendingRequestId) fail('There is no unresolved Brevo request for this draft.');
+      if (findCampaign(io, draft.pendingRequestId.slice(0, 8)) !== null) fail('Brevo does have that campaign. Use “Check Brevo again” to record it instead.');
+      append(io, journal, { op: 'campaign-abandoned', requestId: id, pendingRequestId: draft.pendingRequestId, draftId: draft.draftId, revision: draft.revision + 1, editor: actor, note: 'Officer confirmed no campaign in Brevo' });
+      return { draft: summary(load(io).drafts[draft.draftId]) };
+    });
+  }
+
+  function sendTest(ctx, io, request) {
+    var actor = authorize(ctx.actor, ctx.config);
+    requireBrevo(ctx, actor);
+    var journal = load(io), draft = journal.drafts[text(request.draftId)];
+    if (!draft || !draft.campaignId) fail('Create the Brevo draft campaign first.');
+    var to = ctx.config.brevo.testEmail;
+    var response = io.brevo('post', '/emailCampaigns/' + draft.campaignId + '/sendTest', { emailTo: [to] });
+    if (response.status !== 204) fail('Brevo did not send the test (HTTP ' + response.status + '). Brevo may require ' + to + ' to be a test contact.', 'brevo');
+    return { sentTo: to, campaignId: draft.campaignId };
+  }
+
+  function archive(ctx, io) {
+    authorize(ctx.actor, ctx.config);
+    var journal = load(io);
+    return journal.order.map(function (id) { return journal.drafts[id]; })
+      .filter(function (draft) { return draft.status === 'approved' || draft.campaignId; })
+      .map(summary).reverse();
+  }
+
+  return {
+    DRAFT_KIND: DRAFT_KIND, STATUS_LABELS: STATUS_LABELS,
+    validateConfig: validateConfig, parseUpload: parseUpload, cell: cell, canonical: canonical, replay: replay,
+    list: list, upload: upload, setStatus: setStatus, download: download,
+    createCampaign: createCampaign, abandonPending: abandonPending, sendTest: sendTest, archive: archive
+  };
+})();
+if (typeof module !== 'undefined') module.exports = NewsletterTeamEngine;

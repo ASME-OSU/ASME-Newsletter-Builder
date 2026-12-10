@@ -118,6 +118,7 @@
         add(false, name + " still has sample text", "Replace the example copy with this issue’s content" + (finding.section === "events" ? " or remove the event." : finding.section === "sections" ? " or remove the section." : " or turn the section off."), finding.section, finding.field, finding.eventId, "blocker");
       });
     }
+    if (field("s-team-url") && !(global.NewsletterCore.teamPageUrl && global.NewsletterCore.teamPageUrl(field("s-team-url")))) add(false, "Team drafts page address is not a Google Apps Script web app", "Use the page’s https://script.google.com/…/exec address, or clear the field.", "settings", "s-team-url");
     var addressReady = /\d+\s+.+,\s*.+\b\d{5}(?:-\d{4})?\b/.test(field("footer-addr").replace(/\s+/g," "));
     add(addressReady, addressReady ? "Footer includes a postal address" : "Footer may be missing a full postal address", addressReady ? "" : "Enter a verified street or mailing address before sending commercial campaigns.", "design", "footer-addr");
     return issues;
