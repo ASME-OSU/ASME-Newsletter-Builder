@@ -32,7 +32,7 @@ The Team review card appears in the builder when **Setup → Organization → Te
 Use the chapter's Gmail account (a personal Google account, so Shared Drives and domain-only access aren't available). Keep the drafts folder, the journal and the script in that account's own Drive, so they stay with the chapter when officers change. Hand the account itself over at each transition.
 
 1. In the chapter account's Drive, create one **Newsletter Team** folder holding the drafts folder and a Google Sheet for the journal. **Sharing this folder is how officers get access:** share it with each current newsletter officer's Google address as **Editor**, and remove departing officers at each transition. The page runs as the visitor, so Google itself refuses anyone the folder isn't shared with, before any Brevo call. Officers need edit access because their actions write the journal; the journal's hash chain is what detects direct edits.
-2. Create a standalone Apps Script project owned by the chapter account and add the four files above (dropping `.example`). Keep the project's editors to the chapter account and its documented successor.
+2. Create a standalone Apps Script project owned by the chapter account and add the four files above (dropping `.example`). **Keep the project outside the Newsletter Team folder** (for example in an unshared `Newsletter Team – owner only` folder). Files inherit a folder's sharing, and anyone who can edit the project can read its Script Properties, including the Brevo API key. Visitors don't need any access to the project file to use the web app. Keep the project's editors to the chapter account and its documented successor.
 3. In **Project Settings → Script Properties**, add:
    - `NEWSLETTER_TEAM_CONFIG`, for example:
      ```json
@@ -62,6 +62,7 @@ Use a test folder, a test journal and a Brevo list containing only officers. Rec
 - [ ] Brevo creates a *draft* campaign with the right subject, inbox preview, sender and list, and nothing is scheduled or sent.
 - [ ] With the network disconnected during **Create Brevo draft and send test**, the draft shows an unknown outcome; **Check Brevo again** finds or reports it, and **Not created in Brevo** only works when Brevo has no match.
 - [ ] The test from **Create Brevo draft and send test**, and from **Send another test**, reaches only `testEmail`, whoever pressed it. Brevo may require that address to be a test contact.
+- [ ] A folder Editor cannot open the Apps Script project (it is outside the shared folder).
 - [ ] After an account handover, the new owner can open the project, drafts folder and journal.
 
 ## Recovering from a paused journal
