@@ -124,7 +124,7 @@ test("compact workspace preserves editing nodes, draft state, section selection,
     const subject = document.getElementById("s-subject");
     subject.value = "Typing survives a workspace change";
     subject.dispatchEvent(new window.Event("input", { bubbles: true }));
-    const title = document.querySelector('#event-list input[oninput*="title"]');
+    const title = document.querySelector('#event-list input[data-field="title"]');
     title.value = "A changed event title";
     title.dispatchEvent(new window.Event("input", { bubbles: true }));
     const state = JSON.stringify(window.collectState());
@@ -147,7 +147,7 @@ test("compact workspace preserves editing nodes, draft state, section selection,
     assert.equal(preview.inert, true);
     assert.equal(picker.value, "settings");
     assert.equal(document.getElementById("s-subject"), subject);
-    assert.equal(document.querySelector('#event-list input[oninput*="title"]'), title);
+    assert.equal(document.querySelector('#event-list input[data-field="title"]'), title);
     assert.equal(JSON.stringify(window.collectState()), state);
     assert.equal(window.localStorage.getItem("asme_nl_org_defaults"), defaults);
     assert.equal(window.localStorage.getItem("asme_nl_draft"), draft);
@@ -268,10 +268,10 @@ test("builder loads, imports calendar events, avoids ID collisions, and escapes 
   assert.equal(window.document.querySelectorAll(".theme-chip").length, 2);
   assert.deepEqual(Array.from(window.document.querySelectorAll(".theme-chip"), (node) => node.textContent.trim()), ["Light", "Navy Dark"]);
   assert.equal(window.document.querySelector(".theme-chip.selected").textContent.trim(), "Light");
-  assert.equal(window.document.querySelector(".pv-body").style.backgroundColor, "rgb(255, 255, 255)");
+  assert.equal(window.document.getElementById("preview-frame").contentDocument.querySelector("td.pad").style.backgroundColor, "rgb(255, 255, 255)");
   assert.equal(window.document.getElementById("email-width").value, "680");
   assert.match(window.generateHTML(), /class="container" style="width:680px;max-width:680px;"/);
-  assert.equal(window.document.querySelector(".pv-feat-bar"), null);
+  assert.equal(window.document.getElementById("preview-frame").contentDocument.querySelector('td[width="6"]'), null);
   assert.doesNotMatch(window.generateHTML(), /<td width="6" style="background:/);
   const themeButton = window.document.getElementById("editor-theme-btn");
   assert.equal(themeButton.querySelector("#editor-theme-icon path").getAttribute("d"), 'M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 8.5 8.5 0 1 0 20.5 14.5Z');
@@ -299,9 +299,9 @@ test("builder loads, imports calendar events, avoids ID collisions, and escapes 
   widthControl.value = "600";
   window.render();
   assert.equal(window.document.querySelector("#event-list .editor-card .preset-btn[aria-pressed='true']").textContent, "Workshop");
-  assert.deepEqual(Array.from(window.document.querySelectorAll(".pv-event-type"), (node) => node.textContent.trim()), ["Workshop", "GBM"]);
-  assert.equal(window.document.querySelector(".pv-event-day").textContent, "28");
-  assert.equal(window.document.querySelectorAll(".pv-event-bar").length, 0);
+  assert.deepEqual(Array.from(window.document.getElementById("preview-frame").contentDocument.querySelectorAll('.email-event table[align="right"] td'), (node) => node.textContent.trim()), ["Workshop", "GBM"]);
+  assert.equal(window.document.getElementById("preview-frame").contentDocument.querySelector(".email-event .event-day").textContent, "28");
+  assert.equal(window.document.getElementById("preview-frame").contentDocument.querySelectorAll('.email-event td[width="5"]').length, 0);
   assert.match(window.document.querySelector("#calendar-status").textContent, /1 event · Upcoming · Updated/);
   assert.equal(window.document.querySelectorAll("#calendar-list .calendar-event").length, 1);
   assert.equal(window.document.getElementById("s-logo").value, "https://img.mailinblue.com/11115816/images/content_library/original/6a5740d5d5fa2e1f36b1638d.png");
@@ -409,7 +409,7 @@ test("builder loads, imports calendar events, avoids ID collisions, and escapes 
   window.setTheme("light");
   window.document.getElementById("s-logo-light").value = "https://example.com/light-logo.png";
   window.render();
-  assert.equal(window.document.querySelector(".pv-logo-wrap img").src, "https://example.com/light-logo.png");
+  assert.equal(window.document.getElementById("preview-frame").contentDocument.querySelector(".email-logo-surface img").src, "https://example.com/light-logo.png");
   assert.match(window.generateHTML(), /src="https:\/\/example\.com\/light-logo\.png"/);
 
   window.setTheme("navy");
@@ -477,7 +477,9 @@ test("readiness, organization defaults, previews, event warnings, revisions, and
   window.setPreviewMode("mobile");
   window.toggleDarkSimulation();
   assert.equal(window.document.getElementById("preview-panel").classList.contains("simulate-client-dark"), true);
-  assert.equal(window.document.querySelector(".pv-logo-wrap img").src, window.document.getElementById("s-logo").value);
+  assert.equal(window.document.getElementById("preview-frame").contentDocument.querySelector(".email-logo-surface img").src, window.document.getElementById("s-logo").value);
+  assert.equal(window.document.getElementById("preview-frame").contentDocument.querySelector("td.pad").getAttribute("style").match(/background-color:(#[0-9a-f]{6})/)[1], "#1f1f1f");
+  assert.doesNotMatch(window.generateHTML(), /#1f1f1f/);
   assert.match(window.generateHTML(), new RegExp(window.document.getElementById("s-logo-light").value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
 
   window.events = [

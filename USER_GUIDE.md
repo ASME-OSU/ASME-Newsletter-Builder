@@ -6,77 +6,56 @@ The top toolbar includes a **Brevo** shortcut. A **Builder** shortcut also appea
 
 Select **Guide** in the header at any time to open the in-app instructions. On phones, it sits beside **Edit** and **Preview**.
 
-## 1. Set organization defaults (first-time setup)
+The sidebar follows four steps: **Plan → Write → Review → Send**. Each step's badge counts what still needs attention. **Setup** (the gear) holds Design, Organization and Saved & layouts.
 
-Confirm quick-link destinations under **Links**, the footer under **Design**, and the dark/light logos, website, Instagram, LinkedIn, and GroupMe under **Settings**. The official GroupMe defaults to [groupme.com/join_group/95825283/iaBgk5Ld](https://groupme.com/join_group/95825283/iaBgk5Ld).
+## First-time setup
 
-- Select **Save as Defaults** after making an approved organization-wide change. Every new issue on this browser will start with those values.
-- Select **Restore ASME Defaults** to return the branding, standard links, and GroupMe to the values supplied with the builder.
-- Defaults are stored only in the current browser. Export an editable draft if another officer needs the same issue on another computer.
+Open **Setup → Organization** to confirm the dark and light logos, website, Instagram, LinkedIn and GroupMe links. The official GroupMe defaults to [groupme.com/join_group/95825283/iaBgk5Ld](https://groupme.com/join_group/95825283/iaBgk5Ld). **Setup → Design** holds the theme, email width, issue bar and mailing-address footer.
 
-## 2. Start an issue
+- Select **Save as Defaults** after an approved organization-wide change. Every new issue on this browser starts with those values.
+- Select **Restore ASME Defaults** to return branding, standard links and GroupMe to the values supplied with the builder.
+- Defaults are stored only in this browser. Export an editable draft if another officer needs the same issue on another computer.
 
-- Click **New Issue** for a blank newsletter, or open **Templates** and load a built-in layout.
-- In **Settings**, enter the email subject and preheader text. Aim for no more than 65 subject characters and 100 preheader characters; the counters warn when either becomes long.
-- Keep the unsubscribe variable exactly as `{{ unsubscribe }}`.
+## 1. Plan
 
-## 3. Add and organize events
+- **Calendar → Auto-fill issue** picks two weeks of ASME events (Ohio State dates stay unticked), a featured event, and suggests a subject and inbox preview. Nothing changes until you choose **Fill issue**.
+- To choose events yourself, search **Calendar**, tick events and choose **Import selected**.
+- **Subject & dates** holds the email subject, inbox preview (preheader) and issue dates. Aim for no more than 65 subject characters and 100 preview characters; the counters warn when either grows long.
+- **Tools → New issue…** continues from the current issue or starts blank. A recovery copy is saved first.
 
-- Open **Calendar** and click **Import Event** beside each event you want to include.
-- Return to **Events** to edit the imported title, date, time, location, description, image, or button. These edits do not change Google Calendar.
-- Use **+ Add Event** for an item that is not on the calendar. Events can also be reordered, duplicated, or removed.
-- **Keep in date order** is on by default and sorts events after date/time edits and imports. Turn it off to arrange events yourself; **Sort once** then orders the list without enabling automatic sorting. Moving an event with its up/down controls also turns automatic sorting off. Unrecognized placeholders such as `MON DD` remain after dated events.
-- A **Possible duplicate** badge appears when two events have the same normalized title and date. A **Schedule conflict** badge appears when events have the same date and start-time text. Review these warnings; legitimate simultaneous events can stay.
+## 2. Write
 
-If the calendar does not load, click **Refresh Events** or **Open Calendar**. The rest of the builder remains usable.
+- **Featured** controls the main highlighted event. **Events** holds the event cards; edits there do not change Google Calendar. Each card's **Actions** menu has **Duplicate**, **Use as featured** and **Remove**, and **Style & image** holds the event type, accent color and image.
+- **Keep in date order** is on by default. Moving an event with its up/down controls turns automatic sorting off; **Sort once** orders the list without turning it back on.
+- **Possible duplicate** and **Schedule conflict** badges flag events with the same title and date, or the same date and start time. Legitimate simultaneous events can stay.
+- **Announcement** is the board message; confirm it is current for this issue or switch it off. **Quick links** manages the three action cards.
+- **Sections** sets the email's order and adds a Spotlight, Opportunities list or Photo recap.
 
-## 4. Customize and preview the newsletter
+Use complete `https://` links. Every enabled image needs a public image URL and useful alt text.
 
-- **Featured** controls the main highlighted event.
-- **Announce** adds or hides a message from the board.
-- **Links** manages the three quick-link cards.
-- **Design** switches between the recommended **Light** appearance and **Navy Dark**, sets the email width (600, 680, or 760 px), and updates the issue bar and mailing-address footer. The default is 680 px. The selected width is a desktop maximum; the email adapts to narrow screens.
-- The builder automatically uses the white-text logo for dark themes and the black-text logo for the **Light** theme. Both URLs can be changed in **Settings** when needed.
-- **Settings** starts with the organization website, Instagram, LinkedIn, and GroupMe links filled in. Update or clear any social link when an issue needs different destinations.
-- Watch **Live readiness** while editing. Select **View Checks** for details; it checks missing/placeholder content, subject and preheader length, URLs, image alt text, event duplicates/conflicts, the unsubscribe variable, and the mailing-address footer.
-- The inbox card shows how the sender, subject, and preheader will scan in a message list.
-- Switch the preview between **Desktop** and **Mobile**. **Email dark mode** approximates a common automatic color conversion without changing the selected newsletter design or exported HTML. Email clients vary, so still send a real test.
-- The sun/moon button in the top bar switches the builder between light and dark editor modes. Your choice is saved in this browser and does not change the email or its dark-mode preview.
-- Use **Full Preview** for a final visual review.
+## 3. Review
 
-Use complete `https://` links. Every enabled image should have a public image URL and useful alt text.
+- **Checks** splits items into **Must fix before sending** (sample text, past dates, practice events, missing subject) and suggestions. **Fix** jumps to the field.
+- The size check reports the email's size and warns above 90 KB, because Gmail hides everything after about 102 KB behind “View entire message”.
+- **Check links** tests enabled website, social, featured, quick-link, event and section links. **Reachable** means the destination answered; **Redirects to…** works but lands elsewhere; **Returned HTTP…** or **Invalid URL** needs attention; **Could not verify from this browser** usually means the site blocks browser checks, so open it yourself.
+- The preview is the exact email HTML that Brevo receives. Switch between **Desktop** and **Mobile**, and use **Email dark mode** to approximate how many mail clients recolor light emails. It changes only the preview. Email clients vary, so still send a real test.
+- The inbox card shows how the sender, subject and preview line scan in a message list. **Full Preview** gives a larger final look.
 
-## 5. Check links
+## 4. Send
 
-Select **Check Links** in the live-readiness card. The checker includes enabled website/social links, the featured button, quick links, and event buttons.
+1. Open **Send** and copy the **subject**, then the **inbox preview**, into a new Brevo campaign.
+2. In Brevo choose **Design → Code your own**, then copy the **HTML** last and paste it into the code editor.
+3. Send yourself a test and check desktop, phone and dark mode, links, images, the mailing address and the unsubscribe link before scheduling.
 
-- **Reachable** means the destination answered successfully.
-- **Redirects to…** means the link works but lands at a different URL; update it if the destination is unexpected.
-- **Returned HTTP…** or **Invalid URL** needs attention.
-- **Could not verify from this browser** commonly means the destination blocks browser-based checks. Open it manually; it is not automatically considered broken.
+Keep the unsubscribe variable exactly as `{{ unsubscribe }}`. **Download .html** saves an offline preview of the finished email; it is not an editable draft.
 
-## 6. Save, recover, or share editable work
+If your chapter uses the team drafts page, choose **Download for team review** instead. Officers upload it there, and an approver creates the Brevo draft campaign and a test to the chapter inbox. See [NEWSLETTER_TEAM.md](integrations/apps-script/NEWSLETTER_TEAM.md).
 
-The current issue auto-saves only in the browser and computer being used. To hand it to another officer:
+## Save, recover or share editable work
 
-1. Open **Templates** and click **Export Draft .json**.
-2. Send the JSON file to the other officer.
-3. They can choose **Import Draft .json** to continue editing.
+The current issue auto-saves only in this browser. To hand it to another officer, use **Send → Export editable draft** (or **Setup → Saved & layouts → Export Draft .json**) and send them the JSON file; they choose **Import Draft .json**.
 
-Use **Undo Last Major Change** for the most recent backup. For more choices, use **Templates → Revision History**, which keeps up to 20 snapshots made before major changes. Restoring one first records the current draft as another revision.
-
-A downloaded `.html` file is a preview, not an editable draft. Browser autosave, templates, revision history, preferences, and organization defaults can all be lost if site data is cleared, so export important drafts.
-
-## 7. Send through Brevo
-
-1. Click **Export → Copy HTML for Brevo**.
-2. Review the pre-send checklist and correct any warnings you can.
-3. In Brevo, create a campaign and choose **Design → Code your own**.
-4. Paste the copied HTML into the code editor.
-5. Copy the subject line shown by the builder into Brevo.
-6. Send yourself a test email and check desktop, mobile, and dark-mode appearances, links, images, mailing address, and unsubscribe link before scheduling the campaign.
-
-Use **Export → Download .html** when someone only needs an offline preview of the finished newsletter.
+Toolbar **Undo** and **Redo** cover the last major change. **Setup → Saved & layouts → Revision History** keeps up to 20 snapshots made before major changes. Browser autosave, saved issues, revision history and organization defaults are lost if site data is cleared, so export important drafts.
 
 ## Annual calendar preview and rehearsal
 
@@ -123,7 +102,7 @@ Use **Refresh events** to load the latest saved calendar. The short status shows
 - Event **Actions → Use as featured** copies content, image, and button. The event stays in Upcoming Events. Replacing a featured event asks first and supports Undo.
 - In readiness, choose **Fix** to jump to the field. Practice-content warnings persist until practice events are removed or replaced with real events.
 - Use the optional **Calendar date (for sorting)** to keep the year when planning ahead. The separate display date remains editable.
-- **Templates → Saved issues** supports up to 30 named local issues. **Save current issue** makes a new entry; **Update** replaces a chosen entry. Opening another issue saves a recovery point and supports Undo. These entries stay in this browser; export JSON for sharing or a separate backup.
+- **Setup → Saved & layouts → Saved issues** supports up to 30 named local issues. **Save current issue** makes a new entry; **Update** replaces a chosen entry. Opening another issue saves a recovery point and supports Undo. These entries stay in this browser; export JSON for sharing or a separate backup.
 - A previous link check is cleared when enabled destinations change. Run Check Links again after editing URLs.
 
 ### Resize the editor sidebar
@@ -150,13 +129,13 @@ The Guide is now a larger illustrated walkthrough. Its shortcuts open Calendar, 
 
 The top toolbar has Undo and Redo for the last major change (such as imports, sorting, removing content or opening another issue). These are recovery controls for major actions; text fields keep their normal editing undo. Redo clears when you make a new edit. Revision History retains older saved versions.
 
-The inbox preview’s subject and preview-text lines are shortcuts to their Settings fields. They switch back to Edit on phones and exit Full Preview before focusing the field. Design choices show their actual colors in small samples; the selected choice has a border and checkmark. On phones, Undo/Redo share the first toolbar row; Open Brevo remains available from Export.
+The inbox preview’s subject and preview-text lines are shortcuts to their **Plan → Subject & dates** fields. They switch back to Edit on phones and exit Full Preview before focusing the field. Design choices show their actual colors in small samples; the selected choice has a border and checkmark. On phones, Undo/Redo share the first toolbar row; Open Brevo remains available from Export.
 
 
 ## Prepare the next issue and reuse event copy
 
-- **Settings → Issue dates:** optionally save the planned send date and dates covered. Review reminders use calendar dates, not guesses from display text. Add a calendar date to manual events or Featured when you want date checks. Calendar filters change only when you explicitly choose **Use saved issue dates** under **More filters & tools**.
-- **Tools → Start next issue:** review the new dates and cleanup summary, then choose **Create next issue**. Undated events stay for review. The old draft gets a recovery copy and can be restored with toolbar Undo. The featured section is cleared, and the announcement is kept switched off so you can review it before reusing it.
+- **Plan → Subject & dates → Issue dates:** optionally save the planned send date and dates covered. Review reminders use calendar dates, not guesses from display text. Add a calendar date to manual events or Featured when you want date checks. Calendar filters change only when you explicitly choose **Use saved issue dates** under **More filters & tools**.
+- **Tools → New issue… → continue from this issue:** review the new dates and cleanup summary, then choose **Create next issue**. Undated events stay for review. The old draft gets a recovery copy and can be restored with toolbar Undo. The featured section is cleared, and the announcement is kept switched off so you can review it before reusing it.
 - **Export → Copy HTML for Brevo:** the dialog now says whether the HTML changed since your last successful copy. If it did, use **Copy updated HTML**. Copying a subject, inbox preview or event digest replaces the clipboard contents; always copy HTML last before pasting it into Brevo.
 - **Tools → Copy event digest:** edit a plain-text version of the newsletter for your chat app, then copy and paste it manually. Nothing is posted, and edits in that dialog do not change the newsletter.
 - A warning under an image URL may identify a sharing page. Use a direct image URL from the chapter website or Brevo’s image library, and send a test email to check rendering.
@@ -168,17 +147,17 @@ The mailing address under Design is prefilled for ASME’s Scott Laboratory offi
 
 ## Quick prefill
 
-Open **Calendar → Auto-fill issue**, or the same action in **Tools**. Choose the start/send date; the builder picks the following 14 days, suggests a subject, and fills the newsletter date. Uncheck any events you do not want and edit the suggested text. The review warns before replacing your current event list; select **Keep other current events too** if needed. Choose **Fill issue**, then review Featured, Announcement, Links and readiness. Existing copy for matching calendar imports stays intact. Use the toolbar’s Undo to restore the previous issue in one step.
+Open **Plan → Calendar → Auto-fill issue**. Choose the start/send date; the builder picks the following 14 days, suggests a subject, and fills the newsletter date. Uncheck any events you do not want and edit the suggested text. The review warns before replacing your current event list; select **Keep other current events too** if needed. Choose **Fill issue**, then review Featured, Announcement, Links and readiness. Existing copy for matching calendar imports stays intact. Use the toolbar’s Undo to restore the previous issue in one step.
 
 ### Auto-fill and export polish
 
-The scarlet **Auto-fill issue** button is in Calendar, Tools, and the Guide's **Start your issue** step. It opens a review; nothing is applied until you choose **Fill issue**.
+The scarlet **Auto-fill issue** button is in Calendar and the Guide's **Start your issue** step. It opens a review; nothing is applied until you choose **Fill issue**.
 
 Readiness flags a displayed weekday that disagrees with a known date/year, and display dates that disagree with the saved calendar date. Review the wording rather than relying on automatic correction. Ambiguous dates without a reliable year are not guessed.
 
 Exports omit empty/title-only event descriptions and add weekday labels when a canonical date is available. Generic calendar links use **See calendar** unless you wrote a custom button label. Buttons have larger targets, contextual accessible names, and table-cell backgrounds/padding for email clients. Social links use labeled buttons without an external icon CDN.
 
-In **Settings → Organization defaults**, optionally enable **Include Brevo's “View in browser” link**. Leave it off if your Brevo campaign already adds a mirror link. This preference can be saved with organization defaults. The exported placeholder is `{{ mirror }}` ([Brevo documentation](https://help.brevo.com/hc/en-us/articles/5316043391122-Add-a-mirror-link-to-your-emails-View-in-Browser)).
+In **Setup → Organization**, optionally enable **Include Brevo's “View in browser” link**. Leave it off if your Brevo campaign already adds a mirror link. This preference can be saved with organization defaults. The exported placeholder is `{{ mirror }}` ([Brevo documentation](https://help.brevo.com/hc/en-us/articles/5316043391122-Add-a-mirror-link-to-your-emails-View-in-Browser)).
 
 Browser previews and markup checks do not replace sending a test from Brevo to Gmail, Apple Mail, and desktop Outlook.
 
@@ -186,9 +165,9 @@ Quick-link cards include matching icons, and the footer GroupMe button includes 
 
 ### Shared newsletter design
 
-All layouts now use the same white action cards with scarlet icons and a scarlet first action, followed by white outlined secondary actions. Card titles, supporting text, button labels and destinations remain editable in Links. Turning Quick links off still hides the entire row.
+All layouts now use the same white action cards with scarlet icons and a scarlet first action, followed by white outlined secondary actions. Card titles, supporting text, button labels and destinations remain editable in **Write → Quick links**. Turning Quick links off still hides the entire row.
 
-The shared charcoal footer separates the editable chapter information from social and website links on desktop, then stacks them on phones. Social buttons retain their recognizable logos and colors. Subscription copy and the existing unsubscribe placeholder appear in a separate white strip. These components use the same HTML in the preview and export and are applied whenever an existing draft, saved issue, or built-in template is rendered. Other newsletter theme colors remain selectable.
+The shared charcoal footer separates the editable chapter information from social and website links on desktop, then stacks them on phones. Social buttons retain their recognizable logos and colors. Subscription copy and the existing unsubscribe placeholder appear in a separate white strip. These components are applied whenever an existing draft, saved issue, or built-in template is rendered, and the preview shows the exported HTML itself. Other newsletter theme colors remain selectable.
 
 Outlook compatibility: the light layout uses white reading surfaces and outlined secondary buttons so switching back from dark mode restores readable contrast. Explicit background fallbacks preserve the charcoal footer, colored buttons, and logo backplate while other text and surfaces adapt together. A delivered Brevo test was checked in Outlook for Mac in dark mode and after selecting View in Light Mode. Gmail, Apple Mail, and Windows Outlook still require their own delivered-message checks.
 

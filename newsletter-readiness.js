@@ -121,9 +121,17 @@
     if (field("s-team-url") && !(global.NewsletterCore.teamPageUrl && global.NewsletterCore.teamPageUrl(field("s-team-url")))) add(false, "Team drafts page address is not a Google Apps Script web app", "Use the page’s https://script.google.com/…/exec address, or clear the field.", "settings", "s-team-url");
     var addressReady = /\d+\s+.+,\s*.+\b\d{5}(?:-\d{4})?\b/.test(field("footer-addr").replace(/\s+/g," "));
     add(addressReady, addressReady ? "Footer includes a postal address" : "Footer may be missing a full postal address", addressReady ? "" : "Enter a verified street or mailing address before sending commercial campaigns.", "design", "footer-addr");
+    if (typeof context.emailBytes === "number") {
+      var kb = Math.round(context.emailBytes / 102.4) / 10;
+      if (context.emailBytes > EMAIL_SIZE_WARNING) add(false, "Email is " + kb + " KB; Gmail may clip it", "Gmail hides everything after about 102 KB behind “View entire message”. Shorten descriptions or remove a section.", "sections");
+      else add(true, "Email size: " + kb + " KB (Gmail clips above about 102 KB)");
+    }
     return issues;
   }
+  /* Gmail clips message bodies near 102 KB; warn with some margin. */
+  var EMAIL_SIZE_WARNING = 90 * 1024;
+  function utf8Bytes(value) { return encodeURIComponent(String(value == null ? "" : value)).replace(/%[0-9A-F]{2}/gi, "x").length; }
 
   function blockers(issues) { return issues.filter(function (item) { return !item.ok && item.severity === "blocker"; }); }
-  global.NewsletterReadiness = { check: check, blockers: blockers };
+  global.NewsletterReadiness = { check: check, blockers: blockers, utf8Bytes: utf8Bytes, EMAIL_SIZE_WARNING: EMAIL_SIZE_WARNING };
 })(typeof window !== "undefined" ? window : globalThis);

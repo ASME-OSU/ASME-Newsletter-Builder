@@ -68,10 +68,10 @@ test('event expansion can collapse again without modifying newsletter content',a
 test('optional announcement attribution is omitted cleanly in the preview and exported email',async()=>{
  const w=await setup(),d=w.document;try{
   d.getElementById('ann-author').value='';w.documentChanged();
-  assert.equal(d.querySelector('.pv-ann-author'),null);
+  assert.doesNotMatch(d.getElementById('preview-frame').contentDocument.body.innerHTML,/— <strong[^>]*><\/strong>/);
   assert.doesNotMatch(w.generateHTML(),/— <strong[^>]*><\/strong>/);
   d.getElementById('ann-author').value='Chapter board';w.documentChanged();
-  assert.match(d.querySelector('.pv-ann-author').textContent,/Chapter board/);assert.match(w.generateHTML(),/Chapter board/);
+  assert.match(d.getElementById('preview-frame').contentDocument.body.textContent,/— Chapter board/);assert.match(w.generateHTML(),/Chapter board/);
  }finally{w.close();}
 });
 

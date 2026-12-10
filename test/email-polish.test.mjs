@@ -66,7 +66,7 @@ test('email and preview use sharp hosted PNGs for matching quick links and the r
    assert.equal(file.subarray(1,4).toString(),'PNG');assert.equal(file.readUInt32BE(16),144);assert.equal(file.readUInt32BE(20),144);
   }
   assert.match(doc.querySelector('img[src$="groupme.png"]').closest('a').textContent,/GroupMe/);
-  assert.equal(w.document.querySelectorAll('.action-card img[src^="assets/email-icons/"]').length,3);
+  assert.equal(w.document.getElementById('preview-frame').contentDocument.querySelectorAll('.action-card img[src^="assets/email-icons/"]').length,3);
   assert.equal(w.quickLinkIconName('Contact Us','https://example.com'),'contact');
   assert.equal(w.quickLinkIconName('Custom resource','https://example.com'),'files');
   assert.equal(w.quickLinkIconName('<img onerror=bad>','javascript:bad'),'link');
@@ -81,7 +81,7 @@ test('shared action cards and footer preserve configured content and match previ
    's-ig-url':'https://example.com/instagram','s-li-url':'https://example.com/linkedin','s-gm-url':'https://example.com/groupme','s-website':'https://example.com/site','s-unsub':'{{ unsubscribe }}'});
   w.applyState(state);const before=JSON.stringify(w.collectState());
   const exported=new JSDOM(w.generateHTML()).window.document;
-  const preview=w.document.getElementById('preview-inner');
+  const preview=w.document.getElementById('preview-frame').contentDocument;
   function normalize(html){return html.replaceAll(w.EMAIL_ICON_BASE,'assets/email-icons/');}
   for(const selector of ['.newsletter-actions','.newsletter-footer'])assert.equal(normalize(exported.querySelector(selector).outerHTML),preview.querySelector(selector).outerHTML);
   const cards=exported.querySelectorAll('.action-card');assert.equal(cards.length,3);
