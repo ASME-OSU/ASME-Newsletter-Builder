@@ -202,6 +202,13 @@ test('the builder shows Team review only for a valid Apps Script page address',a
   assert.equal(C.teamPageUrl('https://script.google.com/macros/s/AKfycbx_example_deployment_id_123/exec'),'https://script.google.com/macros/s/AKfycbx_example_deployment_id_123/exec');
   for(const bad of ['http://script.google.com/macros/s/AKfycbx_example_deployment_id_123/exec','https://evil.example/macros/s/AKfycbx_example_deployment_id_123/exec','https://script.google.com/macros/s/short/exec','javascript:alert(1)'])assert.equal(C.teamPageUrl(bad),'',bad);
   w.switchStep('send');
+  const chapterPage='https://script.google.com/macros/s/AKfycbyYSrjDU6HjmI-w0oiO7zeDmYNFlDL7EQnjEzL7g-MYNqIVOe6PyRn7LDtBXteFUCr4/exec';
+  assert.equal(d.getElementById('s-team-url').value,chapterPage,'the chapter page is the default');
+  assert.equal(d.getElementById('team-review-card').hidden,false);
+  const old=w.collectState();old.fields['s-team-url']='';w.applyState(old);
+  assert.equal(d.getElementById('s-team-url').value,chapterPage,'a draft saved without an address keeps the default');
+  d.getElementById('s-team-url').value='';w.saveOrganizationDefaults();w.applyState(old);
+  assert.equal(d.getElementById('s-team-url').value,'','an officer who clears it and saves defaults keeps it off');w.render();
   assert.equal(d.getElementById('team-review-card').hidden,true);
   d.getElementById('s-team-url').value='https://example.com/team';w.render();
   assert.equal(d.getElementById('team-review-card').hidden,true);
