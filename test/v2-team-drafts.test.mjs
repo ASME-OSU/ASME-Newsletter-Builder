@@ -12,7 +12,7 @@ vm.runInContext(fs.readFileSync(new URL('NewsletterTeamEngine.gs.example',dir),'
 const Engine=engineBox.NewsletterTeamEngine;
 const plain=value=>JSON.parse(JSON.stringify(value));
 
-const CONFIG=Engine.validateConfig({schema:1,officers:['pres@osu.edu','comms@osu.edu','member@osu.edu'],approvers:['pres@osu.edu','comms@osu.edu'],folderId:'F'.repeat(28),journalId:'J'.repeat(44),brevo:{senderName:'ASME at Ohio State',senderEmail:'asme@osu.edu',testEmail:'asme.inbox@osu.edu',listIds:[7]}});
+const CONFIG=Engine.validateConfig({schema:1,officers:['pres@osu.edu','comms@osu.edu','member@osu.edu'],approvers:['pres@osu.edu','comms@osu.edu'],requireSecondPerson:true,folderId:'F'.repeat(28),journalId:'J'.repeat(44),brevo:{senderName:'ASME at Ohio State',senderEmail:'asme@osu.edu',testEmail:'asme.inbox@osu.edu',listIds:[7]}});
 const ctx=actor=>({actor,config:CONFIG});
 let counter=0;const rid=()=>'req-'+String(++counter).padStart(12,'0');
 
@@ -48,6 +48,8 @@ test('configuration requires officers, approvers among them, private IDs and a B
  assert.throws(()=>Engine.validateConfig({schema:1,officers:['a@osu.edu'],folderId:'F'.repeat(28),journalId:'J'.repeat(44),brevo:{senderEmail:'asme@osu.edu',listIds:['x']}}),/list ID/);
  assert.throws(()=>Engine.validateConfig({schema:1,officers:['a@osu.edu'],folderId:'F'.repeat(28),journalId:'J'.repeat(44),brevo:{senderEmail:'asme@osu.edu',listIds:[7]}}),/testEmail/);
  assert.equal(CONFIG.requireSecondPerson,true);
+ assert.equal(Engine.validateConfig({schema:1,folderId:'F'.repeat(28),journalId:'J'.repeat(44)}).requireSecondPerson,false,'second-person approval is off unless asked for');
+ assert.throws(()=>Engine.validateConfig({schema:1,approvers:['a@osu.edu'],folderId:'F'.repeat(28),journalId:'J'.repeat(44)}),/approvers list needs an officers list/);
 });
 
 test('the builder’s team draft is accepted as-is, and still imports back into the builder',async()=>{
@@ -74,7 +76,25 @@ test('uploads that are not exactly a builder team draft are refused',async()=>{
  assert.throws(()=>Engine.parseUpload('{'),/not valid JSON/);
 });
 
-test('only configured officers can use the page',async()=>{
+test('with no officer list, folder sharing is the only gate: any signed-in account can upload, approve its own draft and use Brevo',async()=>{
+ const open=Engine.validateConfig({schema:1,folderId:'F'.repeat(28),journalId:'J'.repeat(44),brevo:{senderEmail:'asme@osu.edu',testEmail:'asme@osu.edu',listIds:[9]}});
+ assert.equal(open.officers.length,0);assert.equal(open.requireSecondPerson,false);
+ const io=fakeIO(),text=(await teamDraftText()).text,c=actor=>({actor,config:open});
+ assert.throws(()=>Engine.list(c(''),io),e=>e.code==='forbidden'&&/Sign in/.test(e.message));
+ const id=Engine.upload(c('any.officer@gmail.com'),io,{requestId:rid(),draftId:null,baseRevision:0,text}).draft.draftId;
+ Engine.setStatus(c('any.officer@gmail.com'),io,{requestId:rid(),draftId:id,baseRevision:1,status:'review'});
+ const approved=Engine.setStatus(c('any.officer@gmail.com'),io,{requestId:rid(),draftId:id,baseRevision:2,status:'approved'}).draft;
+ assert.equal(approved.status,'approved','the uploader may approve their own draft');
+ io.brevoReply=(method,path)=>path==='/emailCampaigns'?{status:201,json:{id:41}}:{status:204,json:null};
+ const made=Engine.createCampaign(c('someone.else@gmail.com'),io,{requestId:rid(),draftId:id,baseRevision:approved.revision});
+ assert.equal(made.draft.campaignId,41);
+ assert.equal(Engine.sendTest(c('any.officer@gmail.com'),io,{draftId:id}).sentTo,'asme@osu.edu');
+ const wrapper=fs.readFileSync(new URL('NewsletterTeam.gs.example',dir),'utf8');
+ assert.match(wrapper,/config\.officers\.length && config\.officers\.indexOf\(active\) < 0/,'the wrapper only checks a list when one is configured');
+ assert.match(wrapper,/share the Newsletter Team folder and journal with you as Editor/,'Google’s refusal is explained');
+});
+
+test('an officer list, when configured, still limits the page',async()=>{
  const io=fakeIO(),text=(await teamDraftText()).text;
  assert.throws(()=>Engine.list(ctx('stranger@osu.edu'),io),e=>e.code==='forbidden');
  assert.throws(()=>Engine.upload(ctx('stranger@osu.edu'),io,{requestId:rid(),draftId:null,baseRevision:0,text}),e=>e.code==='forbidden');
