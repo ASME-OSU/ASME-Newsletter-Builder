@@ -145,8 +145,8 @@
       if(change.kind==='remove'){
         if(Core.isFeaturedEvent(next,event)){next.showFeatured=false;lostFeatured=true;}
         next.events=next.events.filter(function(item){return item!==event;});
-        // Forget a moved event so it is offered again if it moves back.
-        if(change.sourceKey)delete record.sources[change.sourceKey];
+        // Forget the event so it is offered again if it moves back or returns to the calendar.
+        [change.sourceKey,event.sourceEventId,eventKey(event,null)].forEach(function(key){delete record.sources[key];});
         return;
       }
       source=matchSource(event,sources);if(!source)return;

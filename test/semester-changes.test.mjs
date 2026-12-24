@@ -86,3 +86,15 @@ test('practice events cannot become planned drafts, text is escaped and Escape c
   d.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));assert.equal(d.getElementById('semester-modal').classList.contains('open'),false);
  }finally{w.close();}
 });
+
+test('an event removed because it left the calendar is offered again when it returns',async()=>{
+ for(const recurring of [false,true]){
+  const env=await planned(),{w,d}=env;try{
+   const base=events=>events.map(e=>e.title.includes('Pups')?{...e,recurring}:e);
+   await changeFeed(env,base);act(d,'create-all');const saved=env.state.feed.events;
+   const state=()=>library(w).find(r=>r.id===issueOn(w,'2099-02-23').libraryId).state;assert.equal(state().events.length,1);
+   await changeFeed(env,list=>list.filter(e=>!e.title.includes('Pups')));act(d,'review','Feb 23');act(d,'apply','Feb 23');assert.equal(state().events.length,0);
+   await changeFeed(env,()=>saved);act(d,'review','Feb 23');assert.match(row(d,'Feb 23').textContent,/Add “ASME Pups/);act(d,'apply','Feb 23');assert.equal(state().events.length,1);
+  }finally{w.close();}
+ }
+});
