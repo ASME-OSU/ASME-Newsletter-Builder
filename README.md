@@ -29,7 +29,7 @@ If an imported event changes in Google Calendar, the builder marks it **Calendar
 
 ## Faster editing and recovery
 
-- Use an event card’s **Actions → Use as featured** to copy its details, image and button into Featured. The original remains in Upcoming Events. Replacing featured content asks first and supports Undo.
+- Use an event card’s **Actions → Use as featured** to copy its details, image and button into Featured. The original stays in the Events list, and the email shows it once, as Featured. Replacing featured content asks first and supports Undo.
 - **View Checks → Fix** opens the relevant section and focuses the field needing attention.
 - Major changes and preset fills expose an immediate **Undo** button as well as revision history.
 - An optional **Calendar date (for sorting)** stores the year separately from the editable display date. Calendar imports fill it automatically.
@@ -156,7 +156,7 @@ By default the checked events replace the current event list. **Keep other curre
 
 Readiness separates **Must fix before sending** from suggestions. Blockers are: sample text from the first-run issue or a built-in layout, events or a featured event dated before the issue (or before today when no issue dates are set), fictional practice content, placeholder copy, a missing subject and an incorrect Brevo unsubscribe variable. Copy HTML still works with blockers, labelled **Copy anyway**, so officers can send themselves a test.
 
-When an issue has dates, the board message must be confirmed for that issue (edit it or choose **Still current**). Auto-fill picks ASME events only (Ohio State dates appear unticked), chooses a featured event or keeps a current one, and suggests a subject and inbox preview. **Tools → New issue…** replaces the separate New Issue and Start next issue commands. The phased v2 plan is in [docs/V2_PLAN.md](docs/V2_PLAN.md).
+When an issue has dates, the board message must be confirmed for that issue (edit it or choose **Still current**). Auto-fill picks ASME events only (Ohio State dates appear unticked), chooses a featured event or keeps a current one, and suggests a subject and inbox preview. The subject uses a weekday for events within a week of the send date and a calendar date after that. A sample board message is switched off by default. Review also flags event descriptions under five words. **Tools → New issue…** replaces the separate New Issue and Start next issue commands. The phased v2 plan is in [docs/V2_PLAN.md](docs/V2_PLAN.md).
 
 ## Calendar tags and RSVP links (v2 phase 2)
 

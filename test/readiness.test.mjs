@@ -7,7 +7,7 @@ vm.runInContext(fs.readFileSync(new URL('../newsletter-core.js', import.meta.url
 vm.runInContext(fs.readFileSync(new URL('../newsletter-readiness.js', import.meta.url), 'utf8'), sandbox);
 const check = sandbox.NewsletterReadiness.check;
 function issue() {
-  return { events: [{ id: 101, title: 'Design Workshop', date: 'NOV 15', time: '6:00 PM', location: 'Scott Lab', description: 'Bring your laptop.' }], showFeatured: false, showAnnounce: false, showLinks: false, fields: { 's-subject': 'ASME November events', 's-preheader': 'Workshops and chapter news.', 's-unsub': '{{ unsubscribe }}', 'footer-addr': '123 Main Street, Columbus OH 43210' } };
+  return { events: [{ id: 101, title: 'Design Workshop', date: 'NOV 15', time: '6:00 PM', location: 'Scott Lab', description: 'Bring your laptop and a design idea.' }], showFeatured: false, showAnnounce: false, showLinks: false, fields: { 's-subject': 'ASME November events', 's-preheader': 'Workshops and chapter news.', 's-unsub': '{{ unsubscribe }}', 'footer-addr': '123 Main Street, Columbus OH 43210' } };
 }
 const context = { activeLogo: 'https://example.com/logo.png' };
 test('readiness is pure, DOM-free, and returns routes for failures', () => {
@@ -42,7 +42,7 @@ test('disabled sections do not warn; enabled featured and announcement content i
   state.showFeatured = true; state.showAnnounce = true;
   let failures = check(state, context).filter(item => !item.ok);
   for (const id of ['feat-title', 'feat-date', 'feat-location', 'feat-desc', 'ann-title', 'ann-quote']) assert.ok(failures.some(item => item.field === id), id);
-  Object.assign(state.fields, { 'feat-title': 'Workshop', 'feat-date': 'NOV 15', 'feat-location': 'Scott Lab', 'feat-desc': 'Bring a laptop.', 'ann-title': 'From the board', 'ann-quote': 'Welcome new members.' });
+  Object.assign(state.fields, { 'feat-title': 'Workshop', 'feat-date': 'NOV 15', 'feat-location': 'Scott Lab', 'feat-desc': 'Bring a laptop and a design idea.', 'ann-title': 'From the board', 'ann-quote': 'Welcome new members.' });
   assert.equal(check(state, context).every(item => item.ok), true);
 });
 test('practice provenance remains flagged even after visible practice wording is edited', () => {

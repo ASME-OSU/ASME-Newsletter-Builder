@@ -53,6 +53,34 @@
     function key(value){return asString(value).trim().replace(/^ASME(?: OSU)?[\s:–—-]+/i,'').replace(/\s+/g,' ').replace(/[.!?]+$/,'').toLowerCase();}
     return key(description)&&key(description)!==key(title)?asString(description).trim():'';
   }
+  // The email shows the featured event once: its card is left out of Upcoming Events and the chat digest.
+  // Same day and start time, plus the same title, or the same place in case officers reworded the headline.
+  // Any disagreement on time or place keeps the card, so a second session or a corrected detail is never hidden.
+  function isFeaturedEvent(state,event){
+    var f=state&&state.fields||{};if(!state||!state.showFeatured||!event)return false;
+    function key(value){return asString(value).trim().replace(/\s+/g,' ').toLowerCase();}
+    function clock(value){var match=/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/.exec(key(value));return match?Number(match[1])+':'+(match[2]||'00')+match[3]:'';}
+    if(!key(f['feat-title']))return false;
+    var iso=normalizeDateISO(event.dateISO),featuredISO=normalizeDateISO(f['feat-dateISO']),shown=key(f['feat-date']),label=key([event.date,event.time].filter(Boolean).join(' · '));
+    var sameDay=iso&&featuredISO?iso===featuredISO:Boolean(shown)&&(shown===label||shown===key(event.date));
+    if(!sameDay)return false;
+    var time=clock(event.time),featuredTime=clock(shown),place=key(event.location),featuredPlace=key(f['feat-location']);
+    if(shown!==label&&time!==featuredTime)return false;
+    if(place!==featuredPlace&&!(place&&featuredPlace&&(place.indexOf(featuredPlace)>=0||featuredPlace.indexOf(place)>=0)))return false;
+    return key(event.title)===key(f['feat-title'])||Boolean(shown===label&&key(event.time)&&place);
+  }
+  function featuredFieldsFromEvent(event){
+    return {fields:{'feat-title':event.title,'feat-dateISO':event.dateISO||'','feat-date':[event.date,event.time].filter(Boolean).join(' · '),'feat-location':event.location,'feat-desc':event.description,'feat-btn-text':event.linkText||'Learn More','feat-btn-url':event.linkUrl||'','feat-img-url':event.imgUrl||'','feat-img-alt':event.imgAlt||''},
+      showFeatImg:Boolean(event.showImg),showFeatButton:Boolean(event.showLink),practice:isPracticeEvent(event)};
+  }
+  // Featured is a copy, so an edit to its event has to reach it. Fields officers reworded in Featured keep their wording.
+  function featuredUpdates(state,before,after){
+    if(!isFeaturedEvent(state,before))return null;
+    var old=featuredFieldsFromEvent(before),next=featuredFieldsFromEvent(after),current=state.fields||{},patch={fields:{}};
+    Object.keys(next.fields).forEach(function(id){if(asString(current[id])===asString(old.fields[id])&&asString(next.fields[id])!==asString(old.fields[id]))patch.fields[id]=next.fields[id];});
+    ['showFeatImg','showFeatButton'].forEach(function(flag){patch[flag]=Boolean(state[flag])===old[flag]?next[flag]:Boolean(state[flag]);});
+    return patch;
+  }
   function isGenericCalendarUrl(value){
     var url;try{url=new URL(value);}catch(error){return false;}
     if(!['calendar.google.com','www.google.com','google.com'].includes(url.hostname.toLowerCase())||!/^\/calendar(?:\/|$)/.test(url.pathname))return false;
@@ -108,7 +136,7 @@
     return { description: lines.join("\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim(), link: link, linkLabel: linkLabel, tags: tags };
   }
 
-  var UNIVERSITY_PATTERN = /\b(?:classes|semester|second[- ]session|final exams?|exam week|commencement|graduation ceremony|(?:spring|fall|winter|thanksgiving) break|break begins|holiday|university closed|offices closed|no classes|registration|enrollment|withdraw(?:al)?|drop deadline|grades? due|reading day|last day (?:of|to)|first day of|labor day|memorial day|martin luther king|veterans day|juneteenth|independence day|presidents'? day|indigenous peoples'? day)\b/i;
+  var UNIVERSITY_PATTERN = /\b(?:classes|semester|second[- ]session|final exams?|exam week|commencement|graduation ceremony|(?:spring|fall|autumn|winter|thanksgiving) break|(?:academic|spring|fall|autumn|winter|summer) (?:\w+ )?recess|break begins|holiday|university closed|offices closed|no classes|registration|enrollment|withdraw(?:al)?|drop deadline|grades? due|reading day|last day (?:of|to)|first day of|labor day|memorial day|martin luther king|veterans day|new year['’]?s (?:day|eve)|christmas (?:day|eve)|thanksgiving day|census date|(?:initial|final|tuition|installment)(?: and)? (?:fees? )?(?:payment )?due|juneteenth|independence day|president['’]?s?['’]? day|indigenous peoples?['’]?s? day)\b/i;
   // Chapter events belong in the newsletter; university dates are context only.
   function eventCategory(raw) {
     var event = raw && typeof raw === "object" ? raw : {};
@@ -449,6 +477,9 @@
     escapeMultiline: escapeMultiline,
     safeUrl: safeUrl,
     usefulDescription: usefulDescription,
+    isFeaturedEvent: isFeaturedEvent,
+    featuredFieldsFromEvent: featuredFieldsFromEvent,
+    featuredUpdates: featuredUpdates,
     isGenericCalendarUrl: isGenericCalendarUrl,
     eventLinkLabel: eventLinkLabel,
     eventWeekday: eventWeekday,

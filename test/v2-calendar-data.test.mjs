@@ -72,7 +72,7 @@ test('Auto-fill features the #featured event and its RSVP button',async()=>{
  const {w,d}=await setup();try{
   w.setCalendarFeed(feed());await w.openPrepareIssue();d.getElementById('prepare-start').value='2099-01-01';w.refreshPrepareIssue();
   assert.equal(d.getElementById('prepare-featured').value,'event:night');
-  assert.equal(d.getElementById('prepare-subject').value,'Industry Night Thu + 1 more event');
+  assert.equal(d.getElementById('prepare-subject').value,'Industry Night Jan 8 + 1 more event');
   w.applyPreparedIssue();
   assert.equal(d.getElementById('feat-btn-url').value,'https://forms.gle/x');assert.equal(d.getElementById('feat-btn-text').value,'RSVP');assert.equal(w.showFeatButton,true);
   const tables=w.events.find(e=>e.sourceEventId==='tables');assert.equal(tables.showLink,false,'no duplicate See calendar buttons');

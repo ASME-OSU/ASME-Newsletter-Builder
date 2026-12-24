@@ -62,9 +62,27 @@
       .filter(function(item){return item.event.dateISO<=range.through&&eventEnd(item.event)>=range.from;})
       .sort(function(a,b){return Date.parse(a.source.start)-Date.parse(b.source.start);}).map(function(item){return item.source;});
   }
-  function plainTitle(source){return String(source&&source.title||'Chapter event').replace(/\s+/g,' ').trim().replace(/^ASME(?: OSU)?[\s:–—-]+/i,'');}
+  function plainTitle(source){
+    var title=String(source&&source.title||'Chapter event').replace(/\s+/g,' ').trim().replace(/^ASME(?: OSU)?[\s:–—-]+/i,'');
+    // Capitalize only an all-lowercase first word, so names such as "iPhone" stay as written.
+    return /^[a-z]+(?![A-Za-z])/.test(title)?title.charAt(0).toUpperCase()+title.slice(1):title;
+  }
   function sourceWeekday(source,long){var date=new Date(source&&source.start);if(Number.isNaN(date.getTime()))return '';return date.toLocaleDateString('en-US',{weekday:long?'long':'short',timeZone:source.allDay?'UTC':'America/New_York'});}
   function sourceShortDate(source){var date=new Date(source&&source.start);if(Number.isNaN(date.getTime()))return '';return date.toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:source.allDay?'UTC':'America/New_York'});}
+  function sourceDay(source){var date=new Date(source&&source.start);return Number.isNaN(date.getTime())?'':date.toLocaleDateString('en-CA',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:source.allDay?'UTC':'America/New_York'});}
+  // A weekday alone is only clear within the week after the send date.
+  function subjectDay(source,from,alone){
+    var date=sourceDay(source);if(!date)return '';
+    var gap=daysBetween(from,date),near=gap>=0&&gap<7;
+    return (alone?'on ':'')+(near?sourceWeekday(source,alone):sourceShortDate(source));
+  }
+  // The subject already names the lead event, so the inbox preview adds when and where.
+  function leadDetails(source){
+    var date=sourceShortDate(source);if(!date)return '';
+    var time=source.allDay?'':new Date(source.start).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/New_York'}).replace(/\s/g,' ');
+    var place=String(source.location||'').replace(/\s+/g,' ').trim();if(place.length>40)place=clip(place.split(',')[0],40);
+    return sourceWeekday(source)+', '+date+(time?' at '+time:'')+(place?' · '+place:'');
+  }
   function clip(text,limit){return text.length>limit?text.slice(0,Math.max(1,limit-1)).trimEnd()+'…':text;}
   // Lead with the highlight, then count the rest; university dates never headline an ASME email.
   function issueSuggestions(sources,start,featured){
@@ -77,11 +95,14 @@
     var subject,preheader;
     if(!lead){subject='ASME OSU: Upcoming events · '+label;preheader='What’s coming up with ASME at Ohio State.';}
     else{
-      var day=sourceWeekday(lead,rest.length===0),suffix=(day?' '+(rest.length?day:'on '+day):'')+(rest.length?' + '+rest.length+' more event'+(rest.length===1?'':'s'):'');
+      var when=subjectDay(lead,range.from,rest.length===0),suffix=(when?' '+when:'')+(rest.length?' + '+rest.length+' more event'+(rest.length===1?'':'s'):'');
       subject=clip(plainTitle(lead),65-suffix.length)+suffix;
-      var parts=pool.slice(0,4).map(function(e){var when=sourceShortDate(e);return plainTitle(e)+(when?' ('+when+')':'');}),text='';
-      for(var i=0;i<parts.length;i++){var next=text?text+' · '+parts[i]:parts[i];if(next.length>100)break;text=next;}
-      preheader=text||clip(plainTitle(lead),100);
+      preheader=leadDetails(lead);
+      for(var i=0;i<Math.min(rest.length,3);i++){
+        var date=sourceShortDate(rest[i]),part=plainTitle(rest[i])+(date?' ('+date+')':''),next=preheader+(i?', ':preheader?' · Also ':'Also ')+part;
+        if(next.length>100)break;preheader=next;
+      }
+      preheader=preheader||'What’s coming up with ASME at Ohio State.';
     }
     return {subject:subject,preheader:preheader,issueBar:'Biweekly Newsletter · '+label,from:range.from,through:range.through};
   }
@@ -109,8 +130,7 @@
     var parts={
       featured:function(){if(state.showFeatured&&f['feat-title'])lines.push(eventLines(f['feat-title'],f['feat-date'],'',f['feat-location'],f['feat-desc'],state.showFeatButton?f['feat-btn-url']:''),'');},
       events:function(){(state.events||[]).forEach(function(e){
-        var same=state.showFeatured&&e.title.trim().toLowerCase()===String(f['feat-title']||'').trim().toLowerCase()&&((day(e.dateISO)&&day(e.dateISO)===day(f['feat-dateISO']))||e.date===f['feat-date']);
-        if(!same)lines.push(eventLines(e.title,e.date,e.time,e.location,e.description,e.showLink?e.linkUrl:''),'');
+        if(!Core.isFeaturedEvent(state,e))lines.push(eventLines(e.title,e.date,e.time,e.location,e.description,e.showLink?e.linkUrl:''),'');
       });},
       announce:function(){if(state.showAnnounce&&f['ann-quote'])lines.push(f['ann-title']||'Update',f['ann-quote'],'');},
       links:function(){var added=false;if(state.showLinks)[1,2,3].forEach(function(n){var url=safe(f['ql'+n+'-url']);if(url&&f['ql'+n+'-title']){lines.push(f['ql'+n+'-title']+': '+url);added=true;}});if(added)lines.push('');},
@@ -195,7 +215,7 @@ async function openPrepareIssue(){
   document.getElementById('prepare-start').value=saved&&saved>=today?saved:today;
   ['prepare-subject','prepare-preheader','prepare-issue-bar'].forEach(function(id){document.getElementById(id).value='';});
   document.getElementById('prepare-keep-events').checked=false;
-  document.getElementById('prepare-announce').value='review';
+  document.getElementById('prepare-announce').value=announcementIsSample()?'off':'review';
   document.getElementById('prepare-issue-modal').classList.add('open');
   document.getElementById('prepare-start').focus();
   document.getElementById('prepare-events').textContent='Loading calendar events…';document.getElementById('prepare-apply').disabled=true;
@@ -203,6 +223,7 @@ async function openPrepareIssue(){
   if(generation!==prepareIssueGeneration)return;
   refreshPrepareIssue();
 }
+function announcementIsSample(){return NewsletterStarters.starterFindings(collectState()).some(function(finding){return finding.section==='announce';});}
 function closePrepareIssue(){prepareIssueGeneration++;document.getElementById('prepare-issue-modal').classList.remove('open');if(lastFocusedBeforeModal)lastFocusedBeforeModal.focus();}
 function prepareEventRow(source,index,checked){
   var info=calendarDateParts(source),imported=findImportedEventForCalendar(source);
@@ -256,13 +277,9 @@ function updatePrepareIssue(){
   var warning=calendarIsFictional?'Practice calendar: these are fictional events. ':(!calendarFeedLoaded?'Calendar could not be verified. ':Number.isFinite(coverageFrom)&&Number.isFinite(coverageThrough)&&(from<coverageFrom||through>=coverageThrough)?'Some dates are outside the saved calendar’s coverage. ':'');
   var featuredChoice=document.getElementById('prepare-featured').value;
   document.getElementById('prepare-window').textContent=suggestion.issueBar.replace('Biweekly Newsletter · ','')+' · 14 days';
-  document.getElementById('prepare-summary').textContent=warning+selected.length+' event'+(selected.length===1?'':'s')+' selected. '+(document.getElementById('prepare-keep-events').checked?'Other current events stay.':'The current event list will be replaced.')+(featuredChoice==='none'?' Featured is turned off.':featuredChoice==='keep'?' Featured stays as it is.':' Featured uses the chosen event.')+' Undo restores this draft.';
+  document.getElementById('prepare-summary').textContent=warning+(prepareIssueSources.length&&!prepareIssueSources.some(function(e){return Core.eventCategory(e)==='chapter';})?'No ASME events in these two weeks. Choose a later start date, or tick an Ohio State date. ':'')+selected.length+' event'+(selected.length===1?'':'s')+' selected. '+(document.getElementById('prepare-keep-events').checked?'Other current events stay.':'The current event list will be replaced.')+(featuredChoice==='none'?' Featured is turned off.':featuredChoice==='keep'?' Featured stays as it is.':' Featured uses the chosen event.')+' Undo restores this draft.';
   document.getElementById('prepare-summary').classList.toggle('copy-is-stale',Boolean(warning));
   var button=document.getElementById('prepare-apply');button.textContent='Fill issue ('+selected.length+' event'+(selected.length===1?'':'s')+')';button.disabled=!selected.length;
-}
-function featuredFieldsFromEvent(event){
-  return {fields:{"feat-title":event.title,"feat-dateISO":event.dateISO||"","feat-date":[event.date,event.time].filter(Boolean).join(" · "),"feat-location":event.location,"feat-desc":event.description,"feat-btn-text":event.linkText||"Learn More","feat-btn-url":event.linkUrl||"","feat-img-url":event.imgUrl||"","feat-img-alt":event.imgAlt||""},
-    showFeatImg:Boolean(event.showImg),showFeatButton:Boolean(event.showLink),practice:Core.isPracticeEvent(event)};
 }
 function applyPreparedIssue(){
   var summary=document.getElementById('prepare-summary');
@@ -283,7 +300,7 @@ function applyPreparedIssue(){
     state.events=chosen;state.fields['s-subject']=subject;state.fields['s-preheader']=preheader;state.fields['issue-bar-text']=issueBar;
     state.fields['s-send-date']=prepareIssueSuggested.from;state.fields['s-issue-from']=prepareIssueSuggested.from;state.fields['s-issue-through']=prepareIssueSuggested.through;
     var featuredSource=preparedFeaturedSource(selected),choice=document.getElementById('prepare-featured').value;
-    if(featuredSource){var featured=featuredFieldsFromEvent(bySource[featuredSource.id]);Object.assign(state.fields,featured.fields);state.showFeatured=true;state.showFeatImg=featured.showFeatImg;state.showFeatButton=featured.showFeatButton;state.featuredPractice=featured.practice;}
+    if(featuredSource){var featured=Core.featuredFieldsFromEvent(bySource[featuredSource.id]);Object.assign(state.fields,featured.fields);state.showFeatured=true;state.showFeatImg=featured.showFeatImg;state.showFeatButton=featured.showFeatButton;state.featuredPractice=featured.practice;}
     else if(choice==='none')state.showFeatured=false;
     if(document.getElementById('prepare-announce').value==='off')state.showAnnounce=false;
     applyState(state);calendarSelected.clear();renderCalendarList();

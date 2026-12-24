@@ -200,7 +200,7 @@ function applyCalendarUpdate(imported,source){
   var practice=Boolean(imported.practice)||next.practice;
   // Keep the officer's button choice when the calendar still only offers its general page.
   var button=!sourceWithUrl.link&&imported.linkUrl===next.linkUrl?{showLink:imported.showLink,linkText:imported.linkText}:{};
-  Object.assign(imported,next,image,{practice:practice},button);
+  editEvent(imported,function(){Object.assign(imported,next,image,{practice:practice},button);});
 }
 
 function updateCalendarEvent(index){
@@ -240,7 +240,7 @@ function applyReviewedCalendarUpdates(){
     pendingCalendarUpdates.forEach(function(update,i){
       var current=events.find(function(event){return event.id===update.id;});if(!current)return;
       var next=Core.calendarEventToNewsletter(Object.assign({},update.source,{url:calendarIsFictional?"":update.source.url||calendarSourceUrl}),update.id,calendarTimeZone);
-      choices.filter(function(choice){return choice.index===i;}).forEach(function(choice){current[choice.field]=next[choice.field];if(choice.field==="date"){current.dateISO=next.dateISO;current.endDateISO=next.endDateISO;}if(choice.field==="linkUrl"){current.showLink=next.showLink;current.linkText=next.linkText;}});
+      editEvent(current,function(){choices.filter(function(choice){return choice.index===i;}).forEach(function(choice){current[choice.field]=next[choice.field];if(choice.field==="date"){current.dateISO=next.dateISO;current.endDateISO=next.endDateISO;}if(choice.field==="linkUrl"){current.showLink=next.showLink;current.linkText=next.linkText;}});});
       ["sourceEventId","sourceStart","sourceUpdated","sourceFingerprint"].forEach(function(field){current[field]=next[field];});current.practice=Boolean(current.practice)||next.practice;
     });
     if(autoSortEvents)sortEventsChronologically(false);

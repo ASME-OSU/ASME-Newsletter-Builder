@@ -63,6 +63,7 @@ test('freshness: past featured and past events block, with or without issue date
 test('board message must be confirmed once per issue; editing or Still current confirms it',async()=>{
  const {w,d}=await setup();try{
   const has=()=>w.getReadinessChecks().some(c=>/board message is still current/.test(c.label));
+  d.getElementById('ann-quote').value='Our own message to members.';w.render();
   assert.equal(has(),false,'no issue dates means no carry-over question');
   d.getElementById('s-issue-from').value='2099-01-01';w.render();
   assert.equal(has(),true);assert.equal(d.getElementById('announce-confirm').hidden,false);
@@ -91,10 +92,10 @@ test('Auto-fill leaves university dates unticked, chooses a featured event and f
   assert.match(d.getElementById('prepare-events').textContent,/Ohio State dates/);
   assert.equal(d.getElementById('prepare-featured').value,'event:asme-1');
   assert.equal(d.getElementById('prepare-subject').value,'Study Tables Sat + 1 more event');
-  assert.match(d.getElementById('prepare-preheader').value,/Study Tables \(Jan 3\) · Industry Night \(Jan 8\)/);
+  assert.match(d.getElementById('prepare-preheader').value,/^Sat, Jan 3 at 6:00 PM · Scott Lab E141 · Also Industry Night \(Jan 8\)$/);
   d.getElementById('prepare-featured').value='event:asme-2';w.prepareFeaturedTouched=true;w.updatePrepareIssue();
-  assert.equal(d.getElementById('prepare-subject').value,'Industry Night Thu + 1 more event','subject follows the featured choice');
-  d.getElementById('prepare-announce').value='off';
+  assert.equal(d.getElementById('prepare-subject').value,'Industry Night Jan 8 + 1 more event','subject follows the featured choice');
+  assert.equal(d.getElementById('prepare-announce').value,'off','the sample board message is off by default');
   w.applyPreparedIssue();
   assert.equal(w.events.length,2);
   assert.equal(d.getElementById('feat-title').value,'Industry Night');
