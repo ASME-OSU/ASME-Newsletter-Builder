@@ -309,12 +309,12 @@ function moveEvent(id,dir){
 }
 function updateEvent(id,field,value){
   var ev=events.find(function(e){return e.id===id;});
-  if(ev){
+  if(ev)editEvent(ev,function(){
     if(field==="dateISO"){
       ev.dateISO=Core.normalizeDateISO(value);ev.endDateISO="";
       if(ev.dateISO){ev.date=new Date(ev.dateISO+"T12:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"}).toUpperCase();var label=document.getElementById("event-"+id+"-date");if(label)label.value=ev.date;}
     }else{ev[field]=value;}
-  }
+  });
   if(field==="accent"||field==="eventType") renderEventList();
   render();
 }
@@ -356,13 +356,21 @@ function syncAutoSortButton(){
 }
 function setAutoSort(enabled){autoSortEvents=enabled;try{localStorage.setItem("asme_nl_auto_sort",String(autoSortEvents));}catch(error){}syncAutoSortButton();}
 function toggleAutoSort(){setAutoSort(!autoSortEvents);if(autoSortEvents)sortEventsChronologically(true);}
+// Run an edit to an event card, then carry it into Featured when that card is the featured event.
+function editEvent(event,change){
+  var state=collectState(),before=Object.assign({},event);change();
+  var patch=Core.featuredUpdates(state,before,event);if(!patch)return;
+  setFields(patch.fields);
+  if(showFeatImg!==patch.showFeatImg)toggleFeatImg();
+  if(showFeatButton!==patch.showFeatButton)toggleFeatButton();
+}
 function toggleEventLink(id){
   var ev=events.find(function(e){return e.id===id;});
-  if(!ev) return; ev.showLink=!ev.showLink; renderEventList(); render();
+  if(!ev) return; editEvent(ev,function(){ev.showLink=!ev.showLink;}); renderEventList(); render();
 }
 function toggleEventImg(id){
   var ev=events.find(function(e){return e.id===id;});
-  if(!ev) return; ev.showImg=!ev.showImg; renderEventList(); render();
+  if(!ev) return; editEvent(ev,function(){ev.showImg=!ev.showImg;}); renderEventList(); render();
 }
 
 function renderEventList(){
@@ -858,7 +866,7 @@ function useEventAsFeatured(id){
   var event=events.find(function(item){return item.id===id;});if(!event)return;
   if(g("feat-title").trim()&&!confirm("Replace the current featured event with this event? The original stays in your Events list."))return;
   mutateDraft("Before replacing featured event",function(){
-    var featured=featuredFieldsFromEvent(event);
+    var featured=Core.featuredFieldsFromEvent(event);
     showFeatured=true;featuredPractice=featured.practice;setFields(featured.fields);
     showFeatImg=featured.showFeatImg;showFeatButton=featured.showFeatButton;applyState(collectState());
   });

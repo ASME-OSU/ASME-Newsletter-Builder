@@ -110,7 +110,7 @@ test('chat digest respects enabled content, marks practice and omits unsafe link
  const {w}=await setup();try{
   const state=w.collectState();state.events=[{...event(1,'2027-01-01'),practice:true,linkUrl:'javascript:alert(1)'}];state.showFeatured=false;state.showAnnounce=false;state.showLinks=false;
   const text=w.NewsletterWorkflows.digest(state);assert.match(text,/PRACTICE CONTENT/);assert.match(text,/Event 1/);assert.doesNotMatch(text,/javascript:|From the Board|Join Now/);
-  state.showFeatured=true;state.fields['feat-title']='Event 1';state.fields['feat-dateISO']='2027-01-01';state.fields['feat-date']='JAN 1';
+  state.showFeatured=true;state.fields['feat-title']='Event 1';state.fields['feat-dateISO']='2027-01-01';state.fields['feat-date']='JAN 1 · 6 PM';state.fields['feat-location']='Scott Lab';
   assert.equal((w.NewsletterWorkflows.digest(state).match(/Event 1/g)||[]).length,1);
  }finally{w.close();}
 });

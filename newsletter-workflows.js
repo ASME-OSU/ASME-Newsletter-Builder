@@ -281,10 +281,6 @@ function updatePrepareIssue(){
   document.getElementById('prepare-summary').classList.toggle('copy-is-stale',Boolean(warning));
   var button=document.getElementById('prepare-apply');button.textContent='Fill issue ('+selected.length+' event'+(selected.length===1?'':'s')+')';button.disabled=!selected.length;
 }
-function featuredFieldsFromEvent(event){
-  return {fields:{"feat-title":event.title,"feat-dateISO":event.dateISO||"","feat-date":[event.date,event.time].filter(Boolean).join(" · "),"feat-location":event.location,"feat-desc":event.description,"feat-btn-text":event.linkText||"Learn More","feat-btn-url":event.linkUrl||"","feat-img-url":event.imgUrl||"","feat-img-alt":event.imgAlt||""},
-    showFeatImg:Boolean(event.showImg),showFeatButton:Boolean(event.showLink),practice:Core.isPracticeEvent(event)};
-}
 function applyPreparedIssue(){
   var summary=document.getElementById('prepare-summary');
   if(JSON.stringify(collectState())!==prepareIssueBase){summary.textContent='The draft changed while this review was open. Close and reopen Auto-fill issue to use the latest draft.';return;}
@@ -304,7 +300,7 @@ function applyPreparedIssue(){
     state.events=chosen;state.fields['s-subject']=subject;state.fields['s-preheader']=preheader;state.fields['issue-bar-text']=issueBar;
     state.fields['s-send-date']=prepareIssueSuggested.from;state.fields['s-issue-from']=prepareIssueSuggested.from;state.fields['s-issue-through']=prepareIssueSuggested.through;
     var featuredSource=preparedFeaturedSource(selected),choice=document.getElementById('prepare-featured').value;
-    if(featuredSource){var featured=featuredFieldsFromEvent(bySource[featuredSource.id]);Object.assign(state.fields,featured.fields);state.showFeatured=true;state.showFeatImg=featured.showFeatImg;state.showFeatButton=featured.showFeatButton;state.featuredPractice=featured.practice;}
+    if(featuredSource){var featured=Core.featuredFieldsFromEvent(bySource[featuredSource.id]);Object.assign(state.fields,featured.fields);state.showFeatured=true;state.showFeatImg=featured.showFeatImg;state.showFeatButton=featured.showFeatButton;state.featuredPractice=featured.practice;}
     else if(choice==='none')state.showFeatured=false;
     if(document.getElementById('prepare-announce').value==='off')state.showAnnounce=false;
     applyState(state);calendarSelected.clear();renderCalendarList();

@@ -84,6 +84,35 @@ test('other events stay listed beside the featured one, including a same-title e
  }finally{w.close();}
 });
 
+test('featuring one session never hides another session at a different time or place',async()=>{
+ const {w,d}=await setup();try{
+  const evening={...tables,id:'evening',start:'2099-01-15T01:00:00Z',end:'2099-01-15T02:00:00Z'},upstairs={...tables,id:'upstairs',location:'Hitchcock 131'};
+  await fill(w,d,[tables,evening,upstairs]);w.applyPreparedIssue();
+  assert.equal(d.getElementById('feat-date').value,'JAN 14 · 5:30 PM–6:30 PM');
+  assert.equal(w.generateHTML().split('class="email-event"').length-1,2);
+ }finally{w.close();}
+});
+
+test('accepted calendar corrections and card edits reach the featured copy, except wording officers changed there',async()=>{
+ const {w,d}=await setup();try{
+  await fill(w,d,[tables]);w.applyPreparedIssue();
+  d.getElementById('feat-title').value='Come study with us';w.render();
+  w.calendarPreviewYear='2098-2099';
+  w.setCalendarFeed(feed({...tables,start:'2099-01-14T23:30:00Z',end:'2099-01-15T00:30:00Z',location:'Hitchcock 131',description:'Bring problem sets. RSVP by Friday.\nRSVP: https://example.com/rsvp',updated:'2099-01-02T00:00:00Z'}));
+  w.reviewCalendarUpdates();w.applyReviewedCalendarUpdates();
+  assert.equal(d.getElementById('feat-date').value,'JAN 14 · 6:30 PM–7:30 PM');
+  assert.equal(d.getElementById('feat-location').value,'Hitchcock 131');
+  assert.match(d.getElementById('feat-desc').value,/RSVP by Friday/);
+  assert.equal(d.getElementById('feat-btn-url').value,'https://example.com/rsvp');assert.equal(w.showFeatButton,true);
+  assert.equal(d.getElementById('feat-title').value,'Come study with us');
+  w.updateEvent(w.events[0].id,'description','Snacks provided for everyone who comes.');
+  assert.equal(d.getElementById('feat-desc').value,'Snacks provided for everyone who comes.');
+  assert.doesNotMatch(w.generateHTML(),/class="email-event"/);
+  d.getElementById('feat-location').value='Somewhere else';w.render();
+  assert.match(w.generateHTML(),/class="email-event"/,'conflicting details keep the card');
+ }finally{w.close();}
+});
+
 test('Auto-fill keeps an officer-written board message but switches off the sample',async()=>{
  const {w,d}=await setup();try{
   await fill(w,d,[skating]);assert.equal(d.getElementById('prepare-announce').value,'off');w.closePrepareIssue();
