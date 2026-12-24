@@ -16,10 +16,11 @@ function flushDraftSave(){
   if(!draftSavePending&&!draftSaveError)return true;
   setSaveStatus("saving");
   try{
-    localStorage.setItem("asme_nl_draft",JSON.stringify(collectState()));
+    var state=collectState();localStorage.setItem("asme_nl_draft",JSON.stringify(state));
     draftSavePending=false;draftSaveError=false;setSaveStatus("saved");
     // A backup warning is independent of the current draft's autosave status.
     if(document.getElementById("storage-warning").dataset.reason!=="backup")document.getElementById("storage-warning").hidden=true;
+    syncPlannedDraft(state);
     return true;
   }catch(error){
     draftSavePending=true;draftSaveError=true;setSaveStatus("error");
@@ -96,8 +97,7 @@ function backupCurrentDraft(reason){
   try{
     var entry={reason:reason||"Before change",savedAt:new Date().toISOString(),state:Core.sanitizeState(collectState())};
     localStorage.setItem("asme_nl_previous_draft",JSON.stringify(entry));previousSaved=true;
-    var revisions=getRevisions(),signature=JSON.stringify(entry.state);
-    if(!revisions.length||JSON.stringify(revisions[0].state)!==signature){revisions.unshift(entry);localStorage.setItem("asme_nl_revisions",JSON.stringify(revisions.slice(0,20)));}
+    addRevision(entry);
     renderRevisionHistory();
     var feedback=document.getElementById("edit-feedback");if(feedback){feedback.hidden=false;document.getElementById("edit-feedback-text").textContent="Previous version saved.";}
     return true;
@@ -109,6 +109,15 @@ function backupCurrentDraft(reason){
   }
 }
 
+function addRevision(entry){
+  var revisions=getRevisions();
+  if(!revisions.length||JSON.stringify(revisions[0].state)!==JSON.stringify(entry.state)){revisions.unshift(entry);localStorage.setItem("asme_nl_revisions",JSON.stringify(revisions.slice(0,20)));}
+}
+// Keep a recoverable copy of a draft that is not the one in the editor.
+function keepRevision(reason,state){
+  try{addRevision({reason:reason,savedAt:new Date().toISOString(),state:Core.sanitizeState(state)});}
+  catch(error){throw new Error("A recovery copy could not be saved, so nothing was changed. Free some browser storage and try again.");}
+}
 function getRevisions(){try{var revisions=JSON.parse(localStorage.getItem("asme_nl_revisions")||"[]");return Array.isArray(revisions)?revisions:[];}catch(error){return[];}}
 function renderRevisionHistory(){
   var list=document.getElementById("revision-list");if(!list)return;
@@ -144,7 +153,7 @@ function importDraft(ev){
       var state=Core.readDraftDocument(event.target.result);
       var backedUp=backupCurrentDraft("Before importing draft");
       if(!backedUp&&!confirm("A recovery snapshot could not be saved. Export your current draft first if you need it. Import anyway?"))return;
-      applyState(state);autoSave();
+      applyState(withPlanLink(state,""));autoSave();
       alert(backedUp?"Draft imported. Your previous draft can be restored from the Templates tab.":"Draft imported without a recovery snapshot of the previous draft.");
     }catch(error){alert("Draft import failed: "+error.message);}
   };
@@ -170,15 +179,15 @@ function renderNamedIssues(){
   try{list.innerHTML=issueLibrary().list().map(function(issue){return '<div class="history-item"><div class="history-meta"><strong>'+escHtml(issue.name)+'</strong>'+escHtml(new Date(issue.updatedAt).toLocaleString())+'</div><div class="row-gap"><button class="btn btn-ghost btn-sm" data-issue-id="'+escHtml(issue.id)+'" onclick="openNamedIssue(this.dataset.issueId)">Open</button><button class="btn btn-ghost btn-sm" data-issue-id="'+escHtml(issue.id)+'" onclick="replaceNamedIssue(this.dataset.issueId)">Update</button><button class="btn btn-danger btn-sm" data-issue-id="'+escHtml(issue.id)+'" onclick="deleteNamedIssue(this.dataset.issueId)">Delete</button></div></div>';}).join("")||'<p>No named issues saved yet.</p>';}catch(error){document.getElementById("issue-library-status").textContent=error.message;}
 }
 function saveNamedIssue(){
-  try{var name=g("issue-library-name").trim()||g("s-subject").trim();issueLibrary().save(name,collectState());document.getElementById("issue-library-status").textContent="Issue saved in this browser.";renderNamedIssues();}catch(error){document.getElementById("issue-library-status").textContent=error.message;}
+  try{var name=g("issue-library-name").trim()||g("s-subject").trim();issueLibrary().save(name,withPlanLink(collectState(),""));document.getElementById("issue-library-status").textContent="Issue saved in this browser.";renderNamedIssues();}catch(error){document.getElementById("issue-library-status").textContent=error.message;}
 }
 function openNamedIssue(id){
-  try{var target=issueLibrary().load(id);mutateDraft("Before opening saved issue",function(){applyState(target);});switchTabByName("events");document.getElementById("event-count").scrollIntoView({block:"nearest"});}catch(error){document.getElementById("issue-library-status").textContent=error.message;}
+  try{var target=issueLibrary().load(id);mutateDraft("Before opening saved issue",function(){applyState(withPlanLink(target,planIssueForRecord(id)));});switchTabByName("events");document.getElementById("event-count").scrollIntoView({block:"nearest"});}catch(error){document.getElementById("issue-library-status").textContent=error.message;}
 }
 function replaceNamedIssue(id){
-  try{var issue=issueLibrary().list().find(function(item){return item.id===id;});if(!issue||!confirm('Replace saved issue “'+issue.name+'” with the current draft?'))return;issueLibrary().save(issue.name,collectState(),id);document.getElementById("issue-library-status").textContent="Saved issue updated.";renderNamedIssues();}catch(error){document.getElementById("issue-library-status").textContent=error.message;}
+  try{var issue=issueLibrary().list().find(function(item){return item.id===id;});if(!issue||!confirm('Replace saved issue “'+issue.name+'” with the current draft?'))return;issueLibrary().save(issue.name,withPlanLink(collectState(),planIssueForRecord(id)),id);document.getElementById("issue-library-status").textContent="Saved issue updated.";renderNamedIssues();}catch(error){document.getElementById("issue-library-status").textContent=error.message;}
 }
 function deleteNamedIssue(id){
-  if(!confirm("Delete this saved issue? Your current draft stays open."))return;
-  try{issueLibrary().remove(id);renderNamedIssues();document.getElementById("issue-library-status").textContent="Saved issue deleted.";}catch(error){document.getElementById("issue-library-status").textContent=error.message;}
+  if(!confirm(planIssueForRecord(id)?"Delete this draft from Saved issues and your semester plan? If it is open, it stays in the editor.":"Delete this saved issue? Your current draft stays open."))return;
+  try{issueLibrary().remove(id);unlinkPlannedRecord(id);renderNamedIssues();document.getElementById("issue-library-status").textContent="Saved issue deleted.";}catch(error){document.getElementById("issue-library-status").textContent=error.message;}
 }

@@ -19,6 +19,18 @@ The sidebar follows four steps. Each step badge shows how many items still need 
 
 The builder auto-saves in the current browser. Drafts are not automatically shared between computers.
 
+## Semester plan
+
+**Plan → Calendar → Semester plan** (also in **Tools**) sets up a whole semester of issues from the chapter calendar.
+
+- The first and last dates come from the calendar's first and last day of classes. Issues can go out every 1 to 4 weeks. Each issue covers the days until the next one, so skipping or combining issues never drops an event.
+- **Create all drafts** fills each issue that has ASME events, using the open draft's branding, design and quick links. Empty issues are left for an officer to skip or use.
+- The plan flags events without a location or a useful description, events with under three days' notice, and events that no issue covers.
+- When the calendar or an issue date changes, affected drafts show **Review changes**. Nothing changes until an officer applies it. Text an officer edited starts unticked, and declined changes are not offered again.
+- Planned drafts are kept in **Saved issues** (30 at most) and save as you edit. Changing a draft from the plan first puts the old version in revision history.
+- **Copied to Brevo** means the HTML was copied and has not been edited since. The builder cannot tell whether Brevo sent it.
+- **Export plan** saves the plan and its drafts in one file for the next officer to import. Plans are stored in one browser and are not synced.
+
 ## Calendar importing
 
 The **Calendar** tab lists upcoming events from the public ASME Google Calendar. Clicking **Import Event** creates a normal editable newsletter event containing the calendar title, date, time, location, description, and source link. Editing the imported copy does not change Google Calendar.
@@ -113,6 +125,8 @@ Then open `http://localhost:8000`.
 - `newsletter-email.js` — the one email renderer (export and preview) and the preview-only dark simulation
 - `newsletter-readiness.js` — pure validation and field destinations
 - `newsletter-links.js` — link-check invalidation and async race protection
+- `newsletter-planner.js` — semester plan rules: dates, coverage, drafts, calendar changes and the plan file
+- `newsletter-semester.js` — the semester plan dialog and its links to the editor and saved issues
 - `newsletter-library.js` — named local issue storage
 - `assets/guide-workflow.svg` — original workflow illustration for the in-app guide
 - `assets/hub-theme.css` — latest shared ASME editor theme, with bundled fonts under `assets/fonts/`

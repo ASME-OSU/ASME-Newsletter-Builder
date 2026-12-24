@@ -140,5 +140,5 @@
   function utf8Bytes(value) { return encodeURIComponent(String(value == null ? "" : value)).replace(/%[0-9A-F]{2}/gi, "x").length; }
 
   function blockers(issues) { return issues.filter(function (item) { return !item.ok && item.severity === "blocker"; }); }
-  global.NewsletterReadiness = { check: check, blockers: blockers, utf8Bytes: utf8Bytes, EMAIL_SIZE_WARNING: EMAIL_SIZE_WARNING };
+  global.NewsletterReadiness = { check: check, thin: thin, blockers: blockers, utf8Bytes: utf8Bytes, EMAIL_SIZE_WARNING: EMAIL_SIZE_WARNING };
 })(typeof window !== "undefined" ? window : globalThis);
