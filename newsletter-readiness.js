@@ -7,6 +7,11 @@
     return /\[(?:topic(?:\/company)?|name|location(?: tbd)?|time tbd|facility(?: name| address)?)\]/i.test(valueText) ||
       /^(?:New Event|Event Name|MON DD|Brief description of the event\.?|Event description goes here\.?)$/i.test(valueText);
   }
+  // A description that only repeats the title, or runs under five words, leaves members guessing.
+  var THIN_DETAIL = "Say what members will do, plus any cost, what to bring and how to sign up.";
+  function thin(title, description) {
+    return global.NewsletterCore.usefulDescription(title, description).split(/\s+/).filter(Boolean).length < 5;
+  }
   function practice(event) {
     return Boolean(event.practice) || /^fictional-/i.test(text(event.sourceEventId));
   }
@@ -41,6 +46,8 @@
       var missing = ["title", "date"].find(function (key) { return !text(event[key]) || placeholder(event[key]); });
       var unfinished = missing || ["time", "location", "description"].find(function (key) { return placeholder(event[key]); });
       if (unfinished) add(false, "Event " + (index + 1) + " has missing or placeholder content", "Replace the placeholder " + unfinished + " with newsletter copy.", "events", eventField(event, unfinished), event.id, "blocker");
+      // Ohio State dates explain themselves; the featured copy is checked in its own section.
+      else if (!global.NewsletterCore.isFeaturedEvent(state, event) && global.NewsletterCore.eventCategory({ title: event.title }) === "chapter" && thin(event.title, event.description)) add(false, "Event " + (index + 1) + " needs more detail", THIN_DETAIL, "events", eventField(event, "description"), event.id);
       if (event.showLink && !safeUrl(event.linkUrl)) add(false, "Event " + (index + 1) + " has an invalid button URL", "Use an http:// or https:// link, or turn the button off.", "events", eventField(event, "linkUrl"), event.id);
       if (event.showImg && (!safeUrl(event.imgUrl) || !text(event.imgAlt))) add(false, "Event " + (index + 1) + " image needs attention", "Use a valid image URL and meaningful alt text.", "events", eventField(event, safeUrl(event.imgUrl) ? "imgAlt" : "imgUrl"), event.id);
       if (practice(event)) add(false, "Event " + (index + 1) + " is a fictional practice event", "Remove practice content before sending this issue.", "events", eventField(event, "title"), event.id, "blocker");
@@ -63,6 +70,7 @@
       ["feat-title", "feat-date", "feat-location", "feat-desc"].forEach(function (key) {
         if ((!field(key) && key !== "feat-title") || placeholder(field(key))) add(false, "Featured event " + ({"feat-title":"title", "feat-date":"date", "feat-location":"location", "feat-desc":"description"}[key]) + " needs attention", "Complete this field or turn the Featured section off.", "featured", key);
       });
+      if (field("feat-desc") && !placeholder(field("feat-desc")) && thin(title, field("feat-desc"))) add(false, "Featured event needs more detail", THIN_DETAIL, "featured", "feat-desc");
       if (state.featuredPractice) add(false, "Featured event is fictional practice content", "Replace the featured event with a real event before sending.", "featured", "feat-title", null, "blocker");
       if (state.showFeatButton) add(Boolean(safeUrl(field("feat-btn-url"))), "Featured button URL " + (safeUrl(field("feat-btn-url")) ? "looks valid" : "is invalid"), safeUrl(field("feat-btn-url")) ? "" : "Use an http:// or https:// link.", "featured", "feat-btn-url");
       if (state.showFeatImg) add(Boolean(safeUrl(field("feat-img-url")) && field("feat-img-alt")), "Featured image " + (safeUrl(field("feat-img-url")) && field("feat-img-alt") ? "looks ready" : "needs a valid URL and alt text"), "", "featured", safeUrl(field("feat-img-url")) ? "feat-img-alt" : "feat-img-url");

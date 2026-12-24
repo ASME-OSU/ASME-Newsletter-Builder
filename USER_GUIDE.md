@@ -28,7 +28,7 @@ Open **Setup → Organization** to confirm the dark and light logos, website, In
 - **Featured** controls the main highlighted event. **Events** holds the event cards; edits there do not change Google Calendar. Each card's **Actions** menu has **Duplicate**, **Use as featured** and **Remove**, and **Style & image** holds the event type, accent color and image.
 - **Keep in date order** is on by default. Moving an event with its up/down controls turns automatic sorting off; **Sort once** orders the list without turning it back on.
 - **Possible duplicate** and **Schedule conflict** badges flag events with the same title and date, or the same date and start time. Legitimate simultaneous events can stay.
-- **Announcement** is the board message; confirm it is current for this issue or switch it off. **Quick links** manages the three action cards.
+- **Announcement** is the board message (Auto-fill switches it off if it is still the sample text); confirm it is current for this issue or switch it off. **Quick links** manages the three action cards.
 - **Sections** sets the email's order and adds a Spotlight, Opportunities list or Photo recap.
 
 Use complete `https://` links. Every enabled image needs a public image URL and useful alt text.
@@ -97,7 +97,7 @@ Use **Refresh events** to load the latest saved calendar. The short status shows
 
 - In Calendar, check the events you want and choose **Import selected**. **Issue date range** limits which selected events are imported; selected events hidden by a filter are not imported. The whole import can be undone once.
 - Calendar update buttons open a before/after review. Uncheck fields you want to keep as newsletter copy. Applying records the source version so kept copy does not repeatedly appear as an upstream change.
-- Event **Actions → Use as featured** copies content, image, and button. The event stays in Upcoming Events. Replacing a featured event asks first and supports Undo.
+- Event **Actions → Use as featured** copies content, image, and button. The event stays in your Events list, marked **Shown as the featured event**, and the email shows it once, as Featured. Replacing a featured event asks first and supports Undo.
 - In readiness, choose **Fix** to jump to the field. Practice-content warnings persist until practice events are removed or replaced with real events.
 - Use the optional **Calendar date (for sorting)** to keep the year when planning ahead. The separate display date remains editable.
 - **Setup → Saved & layouts → Saved issues** supports up to 30 named local issues. **Save current issue** makes a new entry; **Update** replaces a chosen entry. Opening another issue saves a recovery point and supports Undo. These entries stay in this browser; export JSON for sharing or a separate backup.

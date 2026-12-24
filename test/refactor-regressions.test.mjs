@@ -145,7 +145,7 @@ test('latest navigation keeps preview icons and accessible readiness state in sy
     assert.equal(button.querySelector('svg'), icon, 'workspace labels must preserve the upstream device icon');
     const state = w.Core.sanitizeState(w.collectState());
     Object.assign(state, { showFeatured: false, showAnnounce: false, showLinks: false });
-    state.events = [w.Core.normalizeEvent({id: 101, title: 'Chapter meeting', date: 'NOV 12', dateISO: '2099-11-12', description: 'Meet the officers.'}, 101)];
+    state.events = [w.Core.normalizeEvent({id: 101, title: 'Chapter meeting', date: 'NOV 12', dateISO: '2099-11-12', description: 'Meet the officers and hear spring plans.'}, 101)];
     Object.assign(state.fields, {'s-subject': 'November events', 's-preheader': 'Meetings and workshops', 'footer-addr': '123 Main St, Columbus, OH 43210'});
     w.applyState(state);
     const track = d.querySelector('.readiness-track');

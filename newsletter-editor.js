@@ -385,7 +385,7 @@ function renderEventList(){
     if(ev.practice)status+=(status?' · ':'')+'Practice event — remove before sending';
     if(warnings.duplicate)status+=(status?' · ':'')+'Possible duplicate';if(warnings.conflict)status+=(status?' · ':'')+'Schedule conflict';
     return '<details class="editor-card event-editor" data-event-id="'+ev.id+'"'+(open?' open':'')+'>'+
-      '<summary id="event-'+ev.id+'-summary"><span class="event-summary-title">'+escHtml(ev.title||'Untitled event')+'</span><span class="event-summary-meta">'+escHtml([ev.date,ev.time].filter(Boolean).join(' · '))+'</span><span class="event-summary-status">'+escHtml(status)+'</span></summary><div class="event-editor-body">'+
+      '<summary id="event-'+ev.id+'-summary"><span class="event-summary-title">'+escHtml(ev.title||'Untitled event')+'</span><span class="event-summary-meta">'+escHtml([ev.date,ev.time].filter(Boolean).join(' · '))+'</span><span class="event-summary-status">'+escHtml(status)+'</span><span class="event-summary-status" data-featured-note="'+ev.id+'" hidden>Shown as the featured event</span></summary><div class="event-editor-body">'+
       '<div class="row event-utility-row">'+
         '<div class="row-gap">'+
           '<button class="btn btn-ghost btn-sm event-icon-btn" title="Move event up" aria-label="Move event up" data-action="move-up"'+(i===0?' disabled':'')+'><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 19V5m-7 7 7-7 7 7"/></svg></button>'+
@@ -663,9 +663,14 @@ function syncContentControls(){
     if(note)note.hidden=section[1];
   });
   document.getElementById("featured-button-fields").hidden=!showFeatButton;
+  syncFeaturedNotes();
   var confirmBox=document.getElementById("announce-confirm"),key=currentIssueKey();
   if(confirmBox)confirmBox.hidden=!(showAnnounce&&key&&g("ann-confirmed-for")!==key);
   [1,2,3].forEach(function(n){document.querySelectorAll(".ql-card-header")[n-1].textContent="Link "+n+(g("ql"+n+"-title").trim()?" · "+g("ql"+n+"-title").trim():"");});
+}
+function syncFeaturedNotes(){
+  var state=collectState();
+  document.querySelectorAll("[data-featured-note]").forEach(function(note){var event=events.find(function(item){return String(item.id)===note.dataset.featuredNote;});note.hidden=!Core.isFeaturedEvent(state,event);});
 }
 function currentIssueKey(){return Core.normalizeDateISO(g("s-issue-from"))||Core.normalizeDateISO(g("s-send-date"));}
 function confirmAnnouncementCurrent(){
@@ -851,7 +856,7 @@ function duplicateEvent(id){
 
 function useEventAsFeatured(id){
   var event=events.find(function(item){return item.id===id;});if(!event)return;
-  if(g("feat-title").trim()&&!confirm("Replace the current featured event with this event? The original stays in Upcoming Events."))return;
+  if(g("feat-title").trim()&&!confirm("Replace the current featured event with this event? The original stays in your Events list."))return;
   mutateDraft("Before replacing featured event",function(){
     var featured=featuredFieldsFromEvent(event);
     showFeatured=true;featuredPractice=featured.practice;setFields(featured.fields);
@@ -916,12 +921,30 @@ function enabledNewsletterImages(){
   enabledBlocks().forEach(function(item){var url=item.section.type!=="opportunities"&&Core.safeUrl(item.block.imgUrl);if(url)images.push({url:url,label:blockLabel(item.section,item.block)+" image",tab:"sections",field:"block-"+item.section.id+"-imgUrl"});});
   return images;
 }
+function isSampleCheck(item){return !item.ok&&/ still has sample text$/.test(item.label);}
+// Before any calendar import, Auto-fill is the quickest way out of the sample issue. After that, point at the section itself.
+function syncStarterNotice(issues){
+  var notice=document.getElementById("starter-notice");if(!notice)return;
+  var samples=issues.filter(isSampleCheck),names=samples.map(function(item){return item.label.replace(/ still has sample text$/,"");});
+  notice.hidden=!samples.length;if(!samples.length)return;
+  var autofill=!events.some(function(event){return event.sourceEventId;})&&samples.some(function(item){return item.tab==="events"||item.tab==="featured";});
+  notice.dataset.action=autofill?"autofill":"fix";
+  document.getElementById("starter-notice-title").textContent=autofill?"Sample text is still in this issue.":"Sample text is still in "+(names.length===1?names[0]:names.slice(0,-1).join(", ")+" and "+names[names.length-1])+".";
+  document.getElementById("starter-notice-text").textContent=autofill?"Auto-fill from the calendar to start your own, then review each section.":"Replace it with this issue’s content, or leave it out.";
+  document.getElementById("starter-notice-action").textContent=autofill?"Auto-fill issue":"Go to "+names[0];
+}
+function starterNoticeAction(){
+  if(document.getElementById("starter-notice").dataset.action!=="fix"){openPrepareIssue();return;}
+  var index=getReadinessChecks().findIndex(isSampleCheck);if(index>=0)fixReadiness(index);
+}
 function getReadinessChecks(){
   var state=collectState(),checks=NewsletterReadiness.check(state,{activeLogo:getActiveLogoUrl(),calendarSourceStatus:calendarSourceStatus,eventWarnings:eventWarnings,emailBytes:NewsletterReadiness.utf8Bytes(renderEmailHTML(state))});
   enabledNewsletterImages().forEach(function(image){if(imageLoadResults[image.url]&&!imageLoadResults[image.url].ok)checks.push({ok:false,label:image.label+" could not load",detail:"Check the image URL or choose another image.",tab:image.tab,field:image.field,eventId:image.eventId});});
   var logoHint=NewsletterWorkflows.imageHint(getActiveLogoUrl());
   if(logoHint)checks.push({ok:false,label:"Logo may use a sharing-page URL",detail:logoHint,tab:"settings",field:activeTheme==="light"&&Core.safeUrl(g("s-logo-light"))?"s-logo-light":"s-logo",eventId:null});
-  checks=checks.concat(NewsletterWorkflows.planningChecks(collectState(),NewsletterWorkflows.chapterToday()));
+  // Sample board text already has to be replaced, so don't also ask whether it is current.
+  var sampleMessage=checks.some(function(item){return item.tab==="announce"&&isSampleCheck(item);});
+  checks=checks.concat(NewsletterWorkflows.planningChecks(collectState(),NewsletterWorkflows.chapterToday()).filter(function(item){return !(sampleMessage&&item.field==="ann-quote");}));
   enabledNewsletterImages().forEach(function(image){var hint=NewsletterWorkflows.imageHint(image.url);if(hint)checks.push({ok:false,label:image.label+" may use a sharing-page URL",detail:hint,tab:image.tab,field:image.field,eventId:image.eventId});});
   return checks;
 }
@@ -942,7 +965,7 @@ function readinessScore(issues){
 function renderReadiness(){
   var issues=getReadinessChecks(),score=readinessScore(issues),open=issues.filter(function(item){return!item.ok;}),blocking=NewsletterReadiness.blockers(issues);
   open=blocking.concat(open.filter(function(item){return item.severity!=="blocker";}));
-  var starterNotice=document.getElementById("starter-notice");if(starterNotice)starterNotice.hidden=!issues.some(function(item){return !item.ok&&/still has sample text/.test(item.label);});
+  syncStarterNotice(issues);
   var scoreEl=document.getElementById("readiness-score"),fill=document.getElementById("readiness-fill"),summary=document.getElementById("readiness-summary");
   if(scoreEl)scoreEl.textContent=score+"%";
   document.getElementById("mobile-readiness-count").textContent=open.length?open.length+" to review":"Ready";
