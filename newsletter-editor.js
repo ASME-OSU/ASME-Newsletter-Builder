@@ -108,11 +108,11 @@ window.onload=function(){
     var modal=document.querySelector(".modal-overlay.open");
     if(!modal)return;
     if(event.key==="Escape"){
-      if(modal.id==="info-modal")closeInfoDialog();else if(modal.id==="prepare-issue-modal")closePrepareIssue();else if(modal.id==="next-issue-modal")closeNextIssue();else if(modal.id==="chat-digest-modal")closeChatDigest();else closeChecklist();
+      if(modal.id==="info-modal")closeInfoDialog();else if(modal.id==="prepare-issue-modal")closePrepareIssue();else if(modal.id==="next-issue-modal")closeNextIssue();else if(modal.id==="semester-modal")closeSemesterPlan();else if(modal.id==="chat-digest-modal")closeChatDigest();else closeChecklist();
       return;
     }
     if(event.key==="Tab"){
-      var focusable=Array.prototype.slice.call(modal.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])'));
+      var focusable=Array.prototype.slice.call(modal.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),textarea:not([disabled]),select:not([disabled]),summary,[tabindex]:not([tabindex="-1"])'));
       if(!focusable.length)return;
       var first=focusable[0],last=focusable[focusable.length-1];
       if(event.shiftKey&&(document.activeElement===first||!focusable.includes(document.activeElement))){event.preventDefault();last.focus();}
@@ -671,7 +671,7 @@ function syncContentControls(){
     if(note)note.hidden=section[1];
   });
   document.getElementById("featured-button-fields").hidden=!showFeatButton;
-  syncFeaturedNotes();
+  syncFeaturedNotes();syncPlanContext();
   var confirmBox=document.getElementById("announce-confirm"),key=currentIssueKey();
   if(confirmBox)confirmBox.hidden=!(showAnnounce&&key&&g("ann-confirmed-for")!==key);
   [1,2,3].forEach(function(n){document.querySelectorAll(".ql-card-header")[n-1].textContent="Link "+n+(g("ql"+n+"-title").trim()?" · "+g("ql"+n+"-title").trim():"");});
@@ -764,7 +764,7 @@ function saveTemplate(){
   if(!name){alert("Please enter a template name.");return;}
   var tpls=getTemplates();
   tpls=tpls.filter(function(t){return t.name!==name;});
-  tpls.unshift({name:name,state:collectState(),saved:new Date().toLocaleDateString()});
+  tpls.unshift({name:name,state:withPlanLink(collectState(),""),saved:new Date().toLocaleDateString()});
   setTemplates(tpls);
   document.getElementById("template-name-input").value="";
   renderTemplateList();
@@ -773,7 +773,7 @@ function saveTemplate(){
 function loadTemplate(name){
   var tpls=getTemplates();
   var t=tpls.find(function(t){return t.name===name;});
-  if(t){backupCurrentDraft("Before loading template");applyState(t.state);}
+  if(t){backupCurrentDraft("Before loading template");applyState(withPlanLink(t.state,currentPlanIssueId()));}
 }
 
 function deleteTemplate(name){
@@ -783,7 +783,7 @@ function deleteTemplate(name){
 
 function loadTemplateByIndex(index){
   var t=getTemplates()[index];
-  if(t){backupCurrentDraft("Before loading template");applyState(t.state);}
+  if(t){backupCurrentDraft("Before loading template");applyState(withPlanLink(t.state,currentPlanIssueId()));}
 }
 
 function deleteTemplateByIndex(index){
@@ -1185,7 +1185,7 @@ function startBlankIssue(){
     "feat-btn-text":"RSVP Now","feat-btn-url":"https://org.osu.edu/asme/calendar/",
     "ann-title":"From the Board","ann-quote":"","ann-author":"",
     "issue-bar-text":"Biweekly Newsletter · "+new Date().toLocaleDateString('en-US',{month:'long',year:'numeric'}),
-    "s-subject":"","s-preheader":"","s-send-date":"","s-issue-from":"","s-issue-through":"","feat-dateISO":"","ann-confirmed-for":""
+    "s-subject":"","s-preheader":"","s-send-date":"","s-issue-from":"","s-issue-through":"","feat-dateISO":"","ann-confirmed-for":"","s-plan-issue":""
   };
   Object.keys(blanks).forEach(function(k){var el=document.getElementById(k);if(el)el.value=blanks[k];});
   applyOrganizationDefaults(getOrganizationDefaults());

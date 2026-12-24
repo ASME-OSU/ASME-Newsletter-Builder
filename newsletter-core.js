@@ -14,7 +14,7 @@
     "ql1-title", "ql1-sub", "ql1-btn", "ql1-url", "ql2-title", "ql2-sub", "ql2-btn", "ql2-url",
     "ql3-title", "ql3-sub", "ql3-btn", "ql3-url", "issue-bar-text", "footer-name", "footer-addr",
     "s-logo", "s-logo-light", "s-website", "s-ig-url", "s-ig-handle", "s-li-url", "s-gm-url", "s-unsub",
-    "s-subject", "s-preheader", "s-mirror-link", "email-width", "s-send-date", "s-issue-from", "s-issue-through", "feat-dateISO", "ann-confirmed-for"
+    "s-subject", "s-preheader", "s-mirror-link", "email-width", "s-send-date", "s-issue-from", "s-issue-through", "feat-dateISO", "ann-confirmed-for", "s-plan-issue"
   ];
 
   function asString(value, fallback) {
@@ -239,7 +239,9 @@
   function sanitizeFields(fields) {
     var input = fields && typeof fields === "object" ? fields : {};
     return FIELD_IDS.reduce(function (output, id) {
-      if(id==="s-mirror-link") output[id]=input[id]==="1"?"1":"";
+      // Always present, so loading a draft without a plan clears the previous link.
+      if(id==="s-plan-issue") output[id]=/^[A-Za-z0-9-]{1,100}$/.test(asString(input[id]))?asString(input[id]):"";
+      else if(id==="s-mirror-link") output[id]=input[id]==="1"?"1":"";
       else if (["s-send-date", "s-issue-from", "s-issue-through", "feat-dateISO", "ann-confirmed-for"].indexOf(id)>=0) output[id]=normalizeDateISO(input[id]);
       else if (Object.prototype.hasOwnProperty.call(input, id)) output[id] = id==="footer-addr"?upgradeMailingAddress(input[id]):asString(input[id]);
       return output;

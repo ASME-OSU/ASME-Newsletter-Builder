@@ -52,12 +52,12 @@
     if(state.showAnnounce&&issueKey&&day(f['ann-confirmed-for'])!==issueKey)add('Confirm the board message is still current','Edit it, or choose Still current in Announcement. Messages carry over between issues.','announce','ann-quote');
     return checks;
   }
-  function issueWindow(start){
+  function issueWindow(start,through){
     var from=day(start);if(!from)throw Error('Choose a valid start date.');
-    return {from:from,through:addDays(from,13)};
+    return {from:from,through:day(through)||addDays(from,13)};
   }
-  function windowEvents(sources,start,zone){
-    var range=issueWindow(start);
+  function windowEvents(sources,start,zone,through){
+    var range=issueWindow(start,through);
     return sources.map(function(source,index){return {source:source,event:Core.calendarEventToNewsletter(source,index,zone)};})
       .filter(function(item){return item.event.dateISO<=range.through&&eventEnd(item.event)>=range.from;})
       .sort(function(a,b){return Date.parse(a.source.start)-Date.parse(b.source.start);}).map(function(item){return item.source;});
@@ -83,10 +83,11 @@
     var place=String(source.location||'').replace(/\s+/g,' ').trim();if(place.length>40)place=clip(place.split(',')[0],40);
     return sourceWeekday(source)+', '+date+(time?' at '+time:'')+(place?' · '+place:'');
   }
+  function pickFeatured(sources){return sources.find(function(source){return source.featured;})||sources.find(function(source){return Core.eventCategory(source)==='chapter';})||null;}
   function clip(text,limit){return text.length>limit?text.slice(0,Math.max(1,limit-1)).trimEnd()+'…':text;}
   // Lead with the highlight, then count the rest; university dates never headline an ASME email.
-  function issueSuggestions(sources,start,featured){
-    var range=issueWindow(start),from=new Date(range.from+'T12:00:00Z'),through=new Date(range.through+'T12:00:00Z');
+  function issueSuggestions(sources,start,featured,end){
+    var range=issueWindow(start,end),from=new Date(range.from+'T12:00:00Z'),through=new Date(range.through+'T12:00:00Z');
     function fmt(date,options){return date.toLocaleDateString('en-US',Object.assign({timeZone:'UTC'},options));}
     var sameYear=from.getUTCFullYear()===through.getUTCFullYear(),sameMonth=sameYear&&from.getUTCMonth()===through.getUTCMonth();
     var label=sameMonth?fmt(from,{month:'short',day:'numeric'})+'–'+through.getUTCDate()+', '+through.getUTCFullYear():fmt(from,{month:'short',day:'numeric',year:sameYear?undefined:'numeric'})+'–'+fmt(through,{month:'short',day:'numeric',year:'numeric'});
@@ -112,7 +113,7 @@
     if(from&&through&&from>through)throw Error('The Through date must be on or after From.');
     next.events=next.events.filter(function(e){var end=eventEnd(e);return !end||end>=send;});
     f['s-send-date']=send;f['s-issue-from']=from;f['s-issue-through']=through;
-    f['s-subject']='';f['s-preheader']='';
+    f['s-subject']='';f['s-preheader']='';f['s-plan-issue']='';
     f['issue-bar-text']='Biweekly Newsletter · '+new Date(send+'T12:00:00Z').toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:'UTC'});
     ['feat-title','feat-date','feat-dateISO','feat-location','feat-desc','feat-img-url','feat-img-alt','feat-btn-url'].forEach(function(key){f[key]='';});
     next.showFeatured=false;next.showFeatImg=false;next.featuredPractice=false;next.showAnnounce=false;
@@ -143,7 +144,7 @@
   }
   // This compact fingerprint is for local copy-status feedback, not security.
   function fingerprint(html){var a=2166136261,b=5381;for(var i=0;i<html.length;i++){a=Math.imul(a^html.charCodeAt(i),16777619);b=Math.imul(b,33)^html.charCodeAt(i);}return html.length+':'+(a>>>0).toString(16)+':'+(b>>>0).toString(16);}
-  global.NewsletterWorkflows={issueWindow:issueWindow,windowEvents:windowEvents,issueSuggestions:issueSuggestions,day:day,chapterToday:chapterToday,addDays:addDays,eventEnd:eventEnd,imageHint:imageHint,planningChecks:planningChecks,inferDate:inferDate,nextIssue:nextIssue,digest:digest,fingerprint:fingerprint};
+  global.NewsletterWorkflows={daysBetween:daysBetween,sourceDay:sourceDay,plainTitle:plainTitle,pickFeatured:pickFeatured,issueWindow:issueWindow,windowEvents:windowEvents,issueSuggestions:issueSuggestions,day:day,chapterToday:chapterToday,addDays:addDays,eventEnd:eventEnd,imageHint:imageHint,planningChecks:planningChecks,inferDate:inferDate,nextIssue:nextIssue,digest:digest,fingerprint:fingerprint};
 })(typeof window!=='undefined'?window:globalThis);
 
 var htmlCopyRecord=null;
@@ -155,7 +156,7 @@ function readHTMLCopyRecord(){
 function rememberHTMLCopy(html){
   htmlCopyRecord={signature:NewsletterWorkflows.fingerprint(html),at:new Date().toISOString()};
   try{localStorage.setItem('asme_nl_html_copy',JSON.stringify(htmlCopyRecord));}catch(error){}
-  syncHTMLCopyStatus();
+  markPlannedCopied(html);syncHTMLCopyStatus();
 }
 function syncHTMLCopyStatus(){
   var line=document.getElementById('html-copy-freshness'),button=document.getElementById('checklist-primary');if(!line||!checklistCopyMode)return;
@@ -257,8 +258,8 @@ function syncPrepareFeatured(selected,range){
   select.innerHTML=options.map(function(option){return '<option value="'+escHtml(option.value)+'">'+escHtml(option.label)+'</option>';}).join('');
   var values=options.map(function(option){return option.value;});
   if(prepareFeaturedTouched&&values.indexOf(previous)>=0){select.value=previous;return;}
-  var tagged=selected.find(function(source){return source.featured;}),chapter=selected.find(function(source){return Core.eventCategory(source)==='chapter';});
-  select.value=currentFeaturedInWindow(range.from,range.through)?'keep':tagged?'event:'+tagged.id:chapter?'event:'+chapter.id:'none';
+  var lead=NewsletterWorkflows.pickFeatured(selected);
+  select.value=currentFeaturedInWindow(range.from,range.through)?'keep':lead?'event:'+lead.id:'none';
 }
 function preparedFeaturedSource(selected){
   var value=document.getElementById('prepare-featured').value;

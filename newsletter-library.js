@@ -41,6 +41,7 @@
       return id;
     }
     return {
+      records: read,
       list: function () {
         return read().map(metadata).sort(function (a, b) { return Date.parse(b.updatedAt) - Date.parse(a.updatedAt); });
       },
