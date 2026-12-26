@@ -18,7 +18,7 @@ test('every theme renders its artwork and readable colors in both appearances',a
    assert.equal(art.length,theme.art?1:0,label);
    if(theme.art){
     assert.equal(art[0].getAttribute('alt'),'');assert.match(art[0].src,/^https:\/\/asme-osu\.github\.io\/ASME-Newsletter-Builder\/assets\/email-art\//);
-    assert.ok(fs.statSync(new URL('../assets/email-art/'+new URL(art[0].src).pathname.split('/').pop(),import.meta.url)).size<240000,label+' artwork exists and is small');
+    assert.ok(fs.statSync(new URL('../assets/email-art/'+new URL(art[0].src).pathname.split('/').pop(),import.meta.url)).size<160000,label+' artwork exists and is small');
     assert.equal(SKY[theme.art][look],T.headerBg,label+' artwork blends into the header');
    }
    assert.equal(T.accent,'#ba0c2f',label+' keeps Ohio State scarlet');
