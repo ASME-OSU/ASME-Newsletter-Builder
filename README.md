@@ -33,13 +33,14 @@ The builder auto-saves in the current browser. Drafts are not automatically shar
 
 ## Newsletter themes
 
-**Setup → Design → Theme** changes the header for one issue. Standard shows only the logo and issue bar. Halloween, Fall, Winter, Finals week and Spring add a painted scene of the Oval and University Hall in that season; bars and buttons stay scarlet in every theme. Each works with Light (a day scene) and Navy Dark (a night scene). The theme that suits the send date is labeled, but nothing changes until an officer picks it. New issues and planned drafts start with Standard, so a seasonal theme never carries over.
+**Setup → Design → Theme** changes the header for one issue. Standard shows only the logo and issue bar. Halloween, Fall, Winter, Finals week and Spring each add soft artwork behind the logo, in the top right and bottom left corners; bars and buttons stay scarlet in every theme. Each works with Light and Navy Dark. The theme that suits the send date is labeled, but nothing changes until an officer picks it. New issues and planned drafts start with Standard, so a seasonal theme never carries over.
 
-- Colors, dates and artwork names are in `newsletter-themes.js`. Artwork is drawn by `scripts/build-email-art.mjs`; the top of each sky (`SKY`) must match its theme's `headerBg`.
+- Colors, dates and artwork names are in `newsletter-themes.js`. Artwork is drawn by `scripts/build-email-art.mjs`; every theme has a `top` and a `bottom` piece for each appearance, with a transparent background.
 - To add a theme, add its ID to `EMAIL_THEMES` in `newsletter-core.js`, its entry in `newsletter-themes.js` and its drawing in the script. When artwork changes, raise `ART_VERSION`.
-- Artwork is decorative (empty `alt`). If a mail app blocks images, the header still shows the logo text and issue bar.
+- Artwork is two background images on nested cells around the logo, so screen readers skip it. Mail apps that do not show background images, such as classic Outlook on Windows, show the plain header. Do not put a background color on those cells; the dark-mode protection would cover the artwork.
+- Keep the drawing light toward the middle, where the logo sits. Phones size the pieces separately in the email's style block. Do not use `url()` in that block: Gmail can drop the whole block.
 - The two chapter logos hosted on Brevo have different margins. Emails use matched copies from `assets/email-art/`, so both appear the same size. Other logo URLs are used as given.
-- Publish artwork before sending an email that uses it. Do not rename or delete files used by past issues; the `.png` scenes there are from the first version.
+- Publish artwork before sending an email that uses it. Do not rename or delete files used by past issues; files named only for a theme and appearance (`fall-light.jpg`) are from earlier versions.
 
 ## Calendar importing
 

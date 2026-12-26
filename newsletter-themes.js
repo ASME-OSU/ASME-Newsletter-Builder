@@ -1,10 +1,10 @@
-/* ── EMAIL THEMES ── Standard has no artwork. Each seasonal theme adds a painted scene of the Oval for the Light and Navy Dark
-   appearances. Artwork comes from scripts/build-email-art.mjs; the top of each sky (SKY there) must match headerBg. */
+/* ── EMAIL THEMES ── Standard has no artwork. Each seasonal theme adds corner artwork behind the logo for the Light and Navy Dark
+   appearances. Artwork comes from scripts/build-email-art.mjs; each theme has a top right and a bottom left piece. */
 (function(global){
   'use strict';
-  var ART_BASE='https://asme-osu.github.io/ASME-Newsletter-Builder/assets/email-art/',ART_VERSION='2';
-  /* Ohio State colors stay the same all year: scarlet bars and buttons on white or navy. Only the scene changes.
-     NAVY also covers the retired dark appearances, whose own header colors would not match the night skies. */
+  var ART_BASE='https://asme-osu.github.io/ASME-Newsletter-Builder/assets/email-art/',ART_VERSION='3';
+  /* Ohio State colors stay the same all year: scarlet bars and buttons on white or navy. Only the artwork changes.
+     NAVY also covers the retired dark appearances, whose own header colors would not match the artwork. */
   var LIGHT={},NAVY={bg:'#071426',headerBg:'#0f3460',featuredBg:'#0f3460',bodyBg:'#0d1f38',cardBg:'#162d52'};
   var LIST=[
     {id:'',name:'Standard',art:'',light:{},navy:{}},
@@ -27,8 +27,9 @@
     // Retired dark appearances keep their own colors unless a seasonal theme replaces them.
     return Object.assign({},base,get(id)[look(appearance)]);
   }
-  function artUrl(id,appearance,preview){
-    var art=get(id).art;return art?assetUrl(art+'-'+look(appearance)+'.jpg',preview):'';
+  // piece: 'top' (top right corner) or 'bottom' (bottom left corner)
+  function artUrl(id,appearance,piece,preview){
+    var art=get(id).art;return art?assetUrl(art+'-'+look(appearance)+'-'+piece+'.png',preview):'';
   }
   function assetUrl(file,preview){return (preview?'assets/email-art/':ART_BASE)+file+'?v='+ART_VERSION;}
   /* The two chapter logos were saved with different margins, so the same width showed them at different
