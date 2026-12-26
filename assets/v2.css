@@ -193,6 +193,6 @@
 .email-theme:hover { border-color: var(--border-strong); }
 .email-theme.selected { border-color: var(--focus); background: var(--surface-muted); }
 .email-theme-art { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 760 / 244; padding-bottom: 4px; box-sizing: border-box; border-bottom: 1px solid var(--border); overflow: hidden; }
-.email-theme-art img { display: block; width: auto; max-width: 60%; height: 62%; }
+.email-theme-art img { display: block; width: auto; max-width: 60%; height: 60%; }
 .email-theme-name { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; padding: 9px 12px; }
 .email-theme-name small { font-size: 12px; font-weight: 500; color: var(--ink-muted); }

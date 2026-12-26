@@ -1,5 +1,5 @@
 /* ── EMAIL THEMES ── Standard has no artwork. Each seasonal theme adds corner artwork behind the logo for the Light and Navy Dark
-   appearances. Artwork comes from scripts/build-email-art.mjs; its background (SKY there) must match headerBg. */
+   appearances. Artwork comes from scripts/build-email-art.mjs; each theme has a top right and a bottom left piece. */
 (function(global){
   'use strict';
   var ART_BASE='https://asme-osu.github.io/ASME-Newsletter-Builder/assets/email-art/',ART_VERSION='3';
@@ -27,8 +27,9 @@
     // Retired dark appearances keep their own colors unless a seasonal theme replaces them.
     return Object.assign({},base,get(id)[look(appearance)]);
   }
-  function artUrl(id,appearance,preview){
-    var art=get(id).art;return art?assetUrl(art+'-'+look(appearance)+'.jpg',preview):'';
+  // piece: 'top' (top right corner) or 'bottom' (bottom left corner)
+  function artUrl(id,appearance,piece,preview){
+    var art=get(id).art;return art?assetUrl(art+'-'+look(appearance)+'-'+piece+'.png',preview):'';
   }
   function assetUrl(file,preview){return (preview?'assets/email-art/':ART_BASE)+file+'?v='+ART_VERSION;}
   /* The two chapter logos were saved with different margins, so the same width showed them at different

@@ -19,7 +19,7 @@ Open **Setup → Organization** to confirm the dark and light logos, website, In
 ## 1. Plan
 
 - **Semester plan** sets up every issue for the semester. Choose the dates, then **Create all drafts**. Open a draft to edit it; changes save to the plan. Move, skip or combine issues under **Change date or skip**. If the calendar changes, choose **Review changes** on the affected issue. **Export plan** makes one file for the next officer.
-- **Setup → Design → Theme** adds seasonal artwork behind the logo for one issue. Scarlet, white and navy stay the same. Classic Outlook on Windows shows the plain header instead. The next issue starts with Standard again.
+- **Setup → Design → Theme** adds seasonal artwork in two corners behind the logo for one issue. Scarlet, white and navy stay the same. Classic Outlook on Windows shows the plain header instead. The next issue starts with Standard again.
 - **Calendar → Auto-fill issue** picks two weeks of ASME events (Ohio State dates stay unticked), a featured event, and suggests a subject and inbox preview. Nothing changes until you choose **Fill issue**.
 - To choose events yourself, search **Calendar**, tick events and choose **Import selected**.
 - **Subject & dates** holds the email subject, inbox preview (preheader) and issue dates. Aim for no more than 65 subject characters and 100 preview characters; the counters warn when either grows long.
