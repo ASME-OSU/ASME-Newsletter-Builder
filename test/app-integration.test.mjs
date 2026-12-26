@@ -477,7 +477,7 @@ test("readiness, organization defaults, previews, event warnings, revisions, and
   window.setPreviewMode("mobile");
   window.toggleDarkSimulation();
   assert.equal(window.document.getElementById("preview-panel").classList.contains("simulate-client-dark"), true);
-  assert.equal(window.document.getElementById("preview-frame").contentDocument.querySelector(".email-logo-surface img").getAttribute("src"), "assets/email-art/logo-light.png?v=1", "the light header keeps its dark-text logo");
+  assert.equal(window.document.getElementById("preview-frame").contentDocument.querySelector(".email-logo-surface img").getAttribute("src"), "assets/email-art/logo-light.png?v=2", "the light header keeps its dark-text logo");
   assert.equal(window.document.getElementById("preview-frame").contentDocument.querySelector("td.pad").getAttribute("style").match(/background-color:(#[0-9a-f]{6})/)[1], "#1f1f1f");
   assert.doesNotMatch(window.generateHTML(), /#1f1f1f/);
   assert.match(window.generateHTML(), /ASME-Newsletter-Builder\/assets\/email-art\/logo-light\.png/);

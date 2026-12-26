@@ -7,7 +7,7 @@
   function upgradeMailingAddress(value){var address=asString(value);return address.trim()==="American Society of Mechanical Engineers · Columbus, OH 43210"?CHAPTER_MAILING_ADDRESS:address;}
   var ALLOWED_THEMES = ["navy", "light", "slate", "dark", "osu"];
   // Seasonal artwork and colors (newsletter-themes.js). Empty means the standard theme.
-  var EMAIL_THEMES = ["halloween", "fall", "winter", "finals", "spring", "plain"];
+  var EMAIL_THEMES = ["halloween", "fall", "winter", "finals", "spring"];
   var ALLOWED_ACCENTS = ["blue", "red", "green", "gold"];
   var ALLOWED_EVENT_TYPES = ["event", "gbm", "workshop", "social", "info", "tour"];
   var FIELD_IDS = [

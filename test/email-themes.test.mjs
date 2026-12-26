@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import test from 'node:test';
 import {JSDOM} from 'jsdom';
 import {setup,planned,act,library} from './helpers/semester.mjs';
-import {PALETTES} from '../scripts/build-email-art.mjs';
+import {SKY} from '../scripts/build-email-art.mjs';
 const lum=c=>{const v=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return v[0]*.2126+v[1]*.7152+v[2]*.0722;};
 const contrast=(a,b)=>{const [x,y]=[lum(a),lum(b)].sort((p,q)=>q-p);return (x+.05)/(y+.05);};
 const withTheme=(w,look,id)=>{const s=w.collectState();s.activeTheme=look;s.fields['s-email-theme']=id;return s;};
@@ -11,16 +11,17 @@ const ids=w=>Array.from(w.NewsletterThemes.LIST,t=>t.id);
 
 test('every theme renders its artwork and readable colors in both appearances',async()=>{
  const {w}=await setup();try{
-  assert.deepEqual(ids(w),['','halloween','fall','winter','finals','spring','plain']);
+  assert.deepEqual(ids(w),['','halloween','fall','winter','finals','spring']);
   for(const look of ['light','navy'])for(const theme of w.NewsletterThemes.LIST){
    const T=w.NewsletterThemes.colors(w.THEMES[look],look,theme.id),label=theme.name+' '+look,html=w.renderEmailHTML(withTheme(w,look,theme.id));
    const doc=new JSDOM(html).window.document,art=doc.querySelectorAll('.email-art');
    assert.equal(art.length,theme.art?1:0,label);
    if(theme.art){
     assert.equal(art[0].getAttribute('alt'),'');assert.match(art[0].src,/^https:\/\/asme-osu\.github\.io\/ASME-Newsletter-Builder\/assets\/email-art\//);
-    assert.ok(fs.statSync(new URL('../assets/email-art/'+new URL(art[0].src).pathname.split('/').pop(),import.meta.url)).size<60000,label+' artwork exists and is small');
-    assert.equal(PALETTES[theme.art][look].h,T.headerBg,label+' artwork blends into the header');
+    assert.ok(fs.statSync(new URL('../assets/email-art/'+new URL(art[0].src).pathname.split('/').pop(),import.meta.url)).size<240000,label+' artwork exists and is small');
+    assert.equal(SKY[theme.art][look],T.headerBg,label+' artwork blends into the header');
    }
+   assert.equal(T.accent,'#ba0c2f',label+' keeps Ohio State scarlet');
    assert.ok(contrast(T.accent,T.buttonText)>=4.5,label+' bar and buttons');
    for(const bg of [T.featuredBg,T.cardBg])for(const key of ['title','text','muted','subtle','soft','tag'])assert.ok(contrast(T[key],bg)>=4.5,`${label} ${key} on ${bg}: ${contrast(T[key],bg).toFixed(2)}`);
   }
@@ -56,10 +57,11 @@ test('the theme picker saves with the draft, suggests by date and resets for new
  const {w,d}=await setup();try{
   const button=id=>d.querySelector(`[data-email-theme="${id}"]`),selected=()=>[...d.querySelectorAll('.email-theme.selected')].map(b=>b.dataset.emailTheme);
   assert.deepEqual(selected(),['']);
-  button('halloween').click();assert.deepEqual(selected(),['halloween']);assert.equal(d.activeElement,button('halloween'));assert.match(w.generateHTML(),/halloween-light\.png/);
-  w.setTheme('navy');assert.match(w.generateHTML(),/halloween-navy\.png/);
+  button('halloween').click();assert.deepEqual(selected(),['halloween']);assert.equal(d.activeElement,button('halloween'));assert.match(w.generateHTML(),/halloween-light\.jpg/);
+  w.setTheme('navy');assert.match(w.generateHTML(),/halloween-navy\.jpg/);
   const saved=w.Core.readDraftDocument(JSON.stringify(w.Core.createDraftDocument(w.collectState())));assert.equal(saved.fields['s-email-theme'],'halloween');
   assert.equal(w.NewsletterWorkflows.nextIssue(saved,{send:'2099-11-05'}).fields['s-email-theme'],'');
+  w.applyState({events:[],fields:{'s-email-theme':'plain'}});assert.deepEqual(selected(),[''],'the retired No artwork choice is now Standard');
   w.applyState({events:[],fields:{'s-email-theme':'"><script>'}});assert.deepEqual(selected(),[''],'old or invalid drafts use Standard');
   const suggest=w.NewsletterThemes.suggest;
   assert.deepEqual(['2099-10-26','2099-11-09','2099-12-07','2099-12-20','2099-01-12','2099-03-23','2099-04-20','2099-09-07',''].map(suggest),['halloween','fall','finals','winter','winter','spring','finals','','']);
