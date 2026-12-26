@@ -10,7 +10,7 @@ const ids=w=>Array.from(w.NewsletterThemes.LIST,t=>t.id);
 
 test('every theme renders its artwork and readable colors in both appearances',async()=>{
  const {w}=await setup();try{
-  assert.deepEqual(ids(w),['','halloween','fall','winter','finals','spring']);
+  assert.deepEqual(ids(w),['','welcome','halloween','fall','winter','eweek','finals','spring']);
   for(const look of ['light','navy'])for(const theme of w.NewsletterThemes.LIST){
    const T=w.NewsletterThemes.colors(w.THEMES[look],look,theme.id),label=theme.name+' '+look,html=w.renderEmailHTML(withTheme(w,look,theme.id));
    const doc=new JSDOM(html).window.document,cells=['top','bottom'].map(piece=>doc.querySelector('.email-art-'+piece));
@@ -22,6 +22,10 @@ test('every theme renders its artwork and readable colors in both appearances',a
     assert.doesNotMatch(style,/box-shadow|background-color/,label+' artwork is not covered');
     assert.ok(cell.querySelector('img[alt^="ASME"]'),label+' logo sits on the artwork');
    });
+   const ends=doc.querySelectorAll('img.email-art-end');assert.equal(ends.length,theme.art?1:0,label+' sign-off');
+   if(theme.art){const file=`${theme.art}-${look}-end.png`,png=fs.readFileSync(new URL('../assets/email-art/'+file,import.meta.url));
+    assert.equal(new URL(ends[0].src).pathname,'/ASME-Newsletter-Builder/assets/email-art/'+file);assert.equal(ends[0].getAttribute('alt'),'');
+    assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[480,112]);assert.ok(ends[0].compareDocumentPosition(doc.querySelector('.newsletter-footer'))&4,label+' sign-off is above the footer');}
    assert.doesNotMatch(html.match(/<style>[\s\S]*?<\/style>/)[0],/url\(/,'Gmail can drop a style block that contains url()');
    assert.equal(T.accent,'#ba0c2f',label+' keeps Ohio State scarlet');
    assert.ok(contrast(T.accent,T.buttonText)>=4.5,label+' bar and buttons');
@@ -66,7 +70,7 @@ test('the theme picker saves with the draft, suggests by date and resets for new
   w.applyState({events:[],fields:{'s-email-theme':'plain'}});assert.deepEqual(selected(),[''],'the retired No artwork choice is now Standard');
   w.applyState({events:[],fields:{'s-email-theme':'"><script>'}});assert.deepEqual(selected(),[''],'old or invalid drafts use Standard');
   const suggest=w.NewsletterThemes.suggest;
-  assert.deepEqual(['2099-10-26','2099-11-09','2099-12-07','2099-12-20','2099-01-12','2099-03-23','2099-04-20','2099-09-07',''].map(suggest),['halloween','fall','finals','winter','winter','spring','finals','','']);
+  assert.deepEqual(['2099-10-26','2099-11-09','2099-12-07','2099-12-20','2099-01-12','2099-03-23','2099-04-20','2099-09-07','2099-02-14','2099-02-18','2099-07-01',''].map(suggest),['halloween','fall','finals','winter','winter','spring','finals','welcome','winter','eweek','','']);
   d.getElementById('s-send-date').value='2099-10-26';w.render();assert.match(button('halloween').textContent,/Fits your send date/);assert.deepEqual(selected(),[''],'a suggestion is never applied by itself');
   button('winter').click();w.startBlankIssue();assert.deepEqual(selected(),['']);
  }finally{w.close();}

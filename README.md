@@ -33,9 +33,9 @@ The builder auto-saves in the current browser. Drafts are not automatically shar
 
 ## Newsletter themes
 
-**Setup → Design → Theme** changes the header for one issue. Standard shows only the logo and issue bar. Halloween, Fall, Winter, Finals week and Spring each add soft artwork behind the logo, in the top right and bottom left corners; bars and buttons stay scarlet in every theme. Each works with Light and Navy Dark. The theme that suits the send date is labeled, but nothing changes until an officer picks it. New issues and planned drafts start with Standard, so a seasonal theme never carries over.
+**Setup → Design → Theme** changes the header for one issue. Standard shows only the logo and issue bar. Welcome back, Halloween, Fall, Winter, Engineers Week, Finals week and Spring each add soft artwork behind the logo, in the top right and bottom left corners, and a small sign-off drawing above the footer; bars and buttons stay scarlet in every theme. Each works with Light and Navy Dark. The theme that suits the send date is labeled, but nothing changes until an officer picks it. New issues and planned drafts start with Standard, so a seasonal theme never carries over.
 
-- Colors, dates and artwork names are in `newsletter-themes.js`. Artwork is drawn by `scripts/build-email-art.mjs`; every theme has a `top` and a `bottom` piece for each appearance, with a transparent background.
+- Colors, dates and artwork names are in `newsletter-themes.js`. Artwork is drawn by `scripts/build-email-art.mjs`; every theme has a `top`, a `bottom` and an `end` piece for each appearance, with a transparent background.
 - To add a theme, add its ID to `EMAIL_THEMES` in `newsletter-core.js`, its entry in `newsletter-themes.js` and its drawing in the script. When artwork changes, raise `ART_VERSION`.
 - Artwork is two background images on nested cells around the logo, so screen readers skip it. Mail apps that do not show background images, such as classic Outlook on Windows, show the plain header. Do not put a background color on those cells; the dark-mode protection would cover the artwork.
 - Keep the drawing light toward the middle, where the logo sits. Phones size the pieces separately in the email's style block. Do not use `url()` in that block: Gmail can drop the whole block.

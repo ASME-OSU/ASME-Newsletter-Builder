@@ -1,16 +1,18 @@
 /* ── EMAIL THEMES ── Standard has no artwork. Each seasonal theme adds corner artwork behind the logo for the Light and Navy Dark
-   appearances. Artwork comes from scripts/build-email-art.mjs; each theme has a top right and a bottom left piece. */
+   appearances. Artwork comes from scripts/build-email-art.mjs; each theme has two corner pieces and a small sign-off. */
 (function(global){
   'use strict';
-  var ART_BASE='https://asme-osu.github.io/ASME-Newsletter-Builder/assets/email-art/',ART_VERSION='3';
+  var ART_BASE='https://asme-osu.github.io/ASME-Newsletter-Builder/assets/email-art/',ART_VERSION='4';
   /* Ohio State colors stay the same all year: scarlet bars and buttons on white or navy. Only the artwork changes.
      NAVY also covers the retired dark appearances, whose own header colors would not match the artwork. */
   var LIGHT={},NAVY={bg:'#071426',headerBg:'#0f3460',featuredBg:'#0f3460',bodyBg:'#0d1f38',cardBg:'#162d52'};
   var LIST=[
     {id:'',name:'Standard',art:'',light:{},navy:{}},
+    {id:'welcome',name:'Welcome back',art:'welcome',from:'08-10',through:'09-20',light:LIGHT,navy:NAVY},
     {id:'halloween',name:'Halloween',art:'halloween',from:'10-15',through:'10-31',light:LIGHT,navy:NAVY},
     {id:'fall',name:'Fall',art:'fall',from:'11-01',through:'11-28',light:LIGHT,navy:NAVY},
-    {id:'winter',name:'Winter',art:'winter',from:'12-15',through:'02-20',light:LIGHT,navy:NAVY},
+    {id:'winter',name:'Winter',art:'winter',from:'12-15',through:'02-14',light:LIGHT,navy:NAVY},
+    {id:'eweek',name:'Engineers Week',art:'eweek',from:'02-15',through:'02-28',light:LIGHT,navy:NAVY},
     {id:'finals',name:'Finals week',art:'finals',from:'11-29',through:'12-14',also:['04-18','05-05'],light:LIGHT,navy:NAVY},
     {id:'spring',name:'Spring',art:'spring',from:'03-15',through:'04-17',light:LIGHT,navy:NAVY}
   ];
@@ -27,7 +29,7 @@
     // Retired dark appearances keep their own colors unless a seasonal theme replaces them.
     return Object.assign({},base,get(id)[look(appearance)]);
   }
-  // piece: 'top' (top right corner) or 'bottom' (bottom left corner)
+  // piece: 'top' (top right corner) 'bottom' (bottom left corner) or 'end' (small sign-off above the footer)
   function artUrl(id,appearance,piece,preview){
     var art=get(id).art;return art?assetUrl(art+'-'+look(appearance)+'-'+piece+'.png',preview):'';
   }
