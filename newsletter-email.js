@@ -176,7 +176,7 @@ function renderEmailHTML(state,options){
   var logoArt=NewsletterThemes.logo(logo,preview),logoHeight=logoArt.height?' height="'+logoArt.height+'"':"";
   // A decorative scene stands on the issue bar; the top of its sky matches the header, so it has no visible edge.
   var artUrl=NewsletterThemes.artUrl(g('s-email-theme'),clean.activeTheme,preview);
-  var artRow=artUrl?'\n            <tr><td style="padding:0;font-size:0;line-height:0;"><img class="email-art" src="'+artUrl+'" width="'+emailWidth+'" height="'+Math.round(emailWidth*220/760)+'" alt="" role="presentation" style="display:block;width:100%;height:auto;border:0;"></td></tr>':'';
+  var artRow=artUrl?'\n            <tr><td style="padding:0;font-size:0;line-height:0;"><img class="email-art" src="'+artUrl+'" width="'+emailWidth+'" height="'+Math.round(emailWidth*72/760)+'" alt="" role="presentation" style="display:block;width:100%;height:auto;border:0;"></td></tr>':'';
   var preheader=emailText(g("s-preheader")||"Your biweekly update from ASME at The Ohio State University.");
   var featImgBlock=(showFeatured&&showFeatImg&&featImgUrl)?'<tr><td style="padding:0 26px 16px;"><img src="'+escHtml(featImgUrl)+'" alt="'+featImgAlt+'" width="100%" style="width:100%;height:auto;border-radius:6px;display:block;"></td></tr>':"";
   var featButtonBlock=(showFeatButton&&featBtnUrl&&featBtnText)?emailButtonHTML(featBtnUrl,g("feat-btn-text"),T.accent,T.buttonText,g("feat-btn-text")+" — "+g("feat-title")):"";

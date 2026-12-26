@@ -1,10 +1,10 @@
-/* ── EMAIL THEMES ── Standard has no artwork. Each seasonal theme adds an illustrated scene for the Light and Navy Dark
-   appearances. Artwork comes from scripts/build-email-art.mjs; the top of each sky (SKY there) must match headerBg. */
+/* ── EMAIL THEMES ── Standard has no artwork. Each seasonal theme adds a small, pale backdrop for the Light and Navy Dark
+   appearances. Artwork comes from scripts/build-email-art.mjs; its background (SKY there) must match headerBg. */
 (function(global){
   'use strict';
   var ART_BASE='https://asme-osu.github.io/ASME-Newsletter-Builder/assets/email-art/',ART_VERSION='3';
-  /* Ohio State colors stay the same all year: scarlet bars and buttons on white or navy. Only the scene changes.
-     NAVY also covers the retired dark appearances, whose own header colors would not match the night skies. */
+  /* Ohio State colors stay the same all year: scarlet bars and buttons on white or navy. Only the backdrop changes.
+     NAVY also covers the retired dark appearances, whose own header colors would not match the artwork. */
   var LIGHT={},NAVY={bg:'#071426',headerBg:'#0f3460',featuredBg:'#0f3460',bodyBg:'#0d1f38',cardBg:'#162d52'};
   var LIST=[
     {id:'',name:'Standard',art:'',light:{},navy:{}},
