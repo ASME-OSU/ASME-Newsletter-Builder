@@ -113,7 +113,7 @@
     if(from&&through&&from>through)throw Error('The Through date must be on or after From.');
     next.events=next.events.filter(function(e){var end=eventEnd(e);return !end||end>=send;});
     f['s-send-date']=send;f['s-issue-from']=from;f['s-issue-through']=through;
-    f['s-subject']='';f['s-preheader']='';f['s-plan-issue']='';
+    f['s-subject']='';f['s-preheader']='';f['s-plan-issue']='';f['s-email-theme']='';
     f['issue-bar-text']='Biweekly Newsletter · '+new Date(send+'T12:00:00Z').toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:'UTC'});
     ['feat-title','feat-date','feat-dateISO','feat-location','feat-desc','feat-img-url','feat-img-alt','feat-btn-url'].forEach(function(key){f[key]='';});
     next.showFeatured=false;next.showFeatImg=false;next.featuredPractice=false;next.showAnnounce=false;
@@ -192,7 +192,7 @@ function previewNextIssue(){
   document.getElementById('next-issue-apply').textContent=blank?'Start blank issue':'Create next issue';
   if(blank){document.getElementById('next-issue-summary').textContent='The current issue is saved for Undo, then the editor starts empty with your organization defaults.';document.getElementById('next-issue-apply').disabled=false;return;}
   try{var next=NewsletterWorkflows.nextIssue(collectState(),nextIssueDates()),unknown=next.events.filter(function(e){return !NewsletterWorkflows.day(e.dateISO);}).length;
-    document.getElementById('next-issue-summary').textContent=(events.length-next.events.length)+' dated event(s) removed; '+next.events.length+' retained'+(unknown?' ('+unknown+' without a calendar date; review these)':'')+'. Branding, design and quick links stay. Subject and featured content are cleared; the announcement is kept but switched off for review. A recovery copy of your current issue is saved before applying.';
+    document.getElementById('next-issue-summary').textContent=(events.length-next.events.length)+' dated event(s) removed; '+next.events.length+' retained'+(unknown?' ('+unknown+' without a calendar date; review these)':'')+'. Branding, layout and quick links stay. The theme returns to Standard. Subject and featured content are cleared; the announcement is kept but switched off for review. A recovery copy of your current issue is saved before applying.';
     document.getElementById('next-issue-apply').disabled=false;
   }catch(error){document.getElementById('next-issue-summary').textContent=error.message;document.getElementById('next-issue-apply').disabled=true;}
 }

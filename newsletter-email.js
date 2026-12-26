@@ -44,7 +44,8 @@ function emailButtonHTML(url,label,background,color,accessibleLabel,align,option
     '<a href="'+escHtml(safe)+'" aria-label="'+escHtml(name)+'" title="'+escHtml(name)+'" style="display:'+(options.fullWidth?'block':'inline-block')+';padding:'+(hasIcon?'10px 18px':'12px 18px')+';border-radius:8px;font-family:Arial,sans-serif;font-size:13px;line-height:'+(hasIcon?'24px':'20px')+';font-weight:700;color:'+color+';text-decoration:none;overflow-wrap:anywhere;word-break:break-word;mso-padding-alt:0;">'+icon+escHtml(label)+'</a></td></tr></table>';
 }
 // These components are shared verbatim by the editor preview and exported email.
-function renderActionCardsHTML(fields,preview){
+function renderActionCardsHTML(fields,preview,accent){
+  accent=accent||'#ba0c2f';
   function field(id){return fields[id]||'';}
   return stabilizeEmailColors('<table class="newsletter-actions" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;table-layout:fixed;margin-top:24px;"><tr>'+[1,2,3].map(function(n,i){
     var title=field('ql'+n+'-title'),subtitle=field('ql'+n+'-sub'),label=field('ql'+n+'-btn'),url=field('ql'+n+'-url');
@@ -54,7 +55,7 @@ function renderActionCardsHTML(fields,preview){
       '<tr><td class="action-content" align="center" valign="top" style="padding:22px 14px 16px;overflow-wrap:anywhere;word-break:break-word;">'+quickLinkIconHTML(title,url,preview)+
       '<h3 class="action-title" style="margin:0 0 8px;font-family:Arial,sans-serif;color:#20262d;font-size:16px;line-height:1.35;font-weight:700;">'+emailText(title)+'</h3>'+
       '<p class="action-description" style="margin:0;font-family:Arial,sans-serif;color:#53606b;font-size:13px;line-height:1.55;">'+emailText(subtitle)+'</p></td></tr>'+
-      '<tr><td align="center" valign="bottom" style="padding:0 12px 22px;">'+emailButtonHTML(url,label,i===0?'#ba0c2f':'#ffffff',i===0?'#ffffff':'#20262d',label+' — '+title,'center',{fullWidth:true,border:i===0?'':'#d9dfe5'})+'</td></tr></table></td>';
+      '<tr><td align="center" valign="bottom" style="padding:0 12px 22px;">'+emailButtonHTML(url,label,i===0?accent:'#ffffff',i===0?'#ffffff':'#20262d',label+' — '+title,'center',{fullWidth:true,border:i===0?'':'#d9dfe5'})+'</td></tr></table></td>';
   }).join('')+'</tr></table>');
 }
 function renderFooterSocialHTML(fields,preview){
@@ -74,7 +75,6 @@ function renderNewsletterFooterHTML(fields,preview){
     '<tr><td class="footer-main" bgcolor="#25282d" style="background:#25282d;padding:30px 28px;">'+
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;table-layout:fixed;"><tr>'+
     '<td class="footer-col footer-org" width="58%" valign="top" style="padding:0 24px 0 0;">'+
-    '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="34" style="margin:0 0 14px;"><tr><td height="3" bgcolor="#e63753" style="height:3px;background:#e63753;font-size:0;line-height:0;">&nbsp;</td></tr></table>'+
     '<p class="pv-footer-name" style="margin:0 0 14px;font-family:Arial,sans-serif;color:#ffffff;font-size:13px;line-height:1.5;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;">'+emailText(fields['footer-name']||'')+'</p>'+
     '<p class="pv-footer-addr" style="margin:0;font-family:Arial,sans-serif;color:#c9cdd3;font-size:13px;line-height:1.75;overflow-wrap:anywhere;word-break:break-word;">'+footerAddressHTML(fields['footer-addr'])+'</p></td>'+
     '<td class="footer-col footer-social" width="42%" valign="top" style="padding:0 0 0 24px;border-left:1px solid #464a51;">'+
@@ -94,7 +94,7 @@ function blockImageHTML(url,alt,width,style,preview){
 }
 function renderBlockHTML(section,block,T,preview){
   if(!block)return '';
-  var open='<table class="email-block email-'+section.type+'" role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:20px;background:'+T.cardBg+';border:1px solid '+T.cardBorder+';border-radius:16px;overflow:hidden;">';
+  var open='<table class="email-block email-'+section.type+'" role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:20px;background:'+T.cardBg+';border:1px solid '+T.cardBorder+';border-radius:16px;border-collapse:separate;overflow:hidden;">';
   function heading(text){return String(text||'').trim()?'<h2 style="margin:0 0 14px;font-family:Georgia,serif;color:'+T.title+';font-size:22px;line-height:1.3;font-weight:400;">'+emailText(text)+'</h2>':'';}
   if(section.type==="spotlight"){
     var img=Core.safeUrl(block.imgUrl),btn=Core.safeUrl(block.btnUrl);
@@ -156,7 +156,7 @@ function simulateClientDark(html){
 }
 function generateHTML(state){return renderEmailHTML(state||collectState());}
 /* The one email renderer. The editor preview passes {preview:true} to use local
-   icon copies, the preview logo and, optionally, simulated client dark mode;
+   icon and artwork copies and, optionally, simulated client dark mode;
    the markup is otherwise exactly what Brevo receives. */
 function renderEmailHTML(state,options){
   options=options||{};
@@ -164,22 +164,25 @@ function renderEmailHTML(state,options){
   var clean=Core.sanitizeState(state),fields=clean.fields;
   function g(id){return fields[id]||"";}
   var events=clean.events,showFeatured=clean.showFeatured,showFeatImg=clean.showFeatImg,showFeatButton=clean.showFeatButton,showAnnounce=clean.showAnnounce,showLinks=clean.showLinks;
-  var T=THEMES[clean.activeTheme]||THEMES.light;
+  // Theme colors apply on top of the Light or Navy Dark appearance.
+  var T=NewsletterThemes.colors(THEMES[clean.activeTheme]||THEMES.light,clean.activeTheme,g('s-email-theme'));
   var emailWidth=["600","680","760"].indexOf(g("email-width"))>=0?g("email-width"):"680";
   var defaultLogo=Core.safeUrl(g("s-logo")),lightLogo=Core.safeUrl(g("s-logo-light"));
   var logo=clean.activeTheme==="light"&&lightLogo?lightLogo:defaultLogo;
-  if(preview&&options.logoUrl!==undefined)logo=Core.safeUrl(options.logoUrl)||logo;
   var issueBar=emailText(g("issue-bar-text")),annTitle=emailText(g("ann-title")),annQuote=emailText(g("ann-quote")),annAuthor=emailText(g("ann-author"));
   var featTitle=emailText(g("feat-title")),featDate=emailText(g("feat-date")),featLoc=emailText(g("feat-location")),featDesc=emailText(g("feat-desc")),featBtnText=emailText(g("feat-btn-text")),featBtnUrl=Core.safeUrl(g("feat-btn-url"));
   var featImgUrl=Core.safeUrl(g("feat-img-url")),featImgAlt=escHtml(g("feat-img-alt"));
 
-  var logoSize=Core.knownLogoSize(logo),logoHeight=logoSize?' height="'+logoSize.height+'"':"";
+  var logoArt=NewsletterThemes.logo(logo,preview),logoHeight=logoArt.height?' height="'+logoArt.height+'"':"";
+  // Decorative artwork stands on the issue bar; its background matches the header so it has no visible edges.
+  var artUrl=NewsletterThemes.artUrl(g('s-email-theme'),clean.activeTheme,preview);
+  var artRow=artUrl?'\n            <tr><td style="padding:0;font-size:0;line-height:0;"><img class="email-art" src="'+artUrl+'" width="'+emailWidth+'" height="'+Math.round(emailWidth*110/760)+'" alt="" role="presentation" style="display:block;width:100%;height:auto;border:0;"></td></tr>':'';
   var preheader=emailText(g("s-preheader")||"Your biweekly update from ASME at The Ohio State University.");
   var featImgBlock=(showFeatured&&showFeatImg&&featImgUrl)?'<tr><td style="padding:0 26px 16px;"><img src="'+escHtml(featImgUrl)+'" alt="'+featImgAlt+'" width="100%" style="width:100%;height:auto;border-radius:6px;display:block;"></td></tr>':"";
   var featButtonBlock=(showFeatButton&&featBtnUrl&&featBtnText)?emailButtonHTML(featBtnUrl,g("feat-btn-text"),T.accent,T.buttonText,g("feat-btn-text")+" — "+g("feat-title")):"";
 
   var featuredBlock=showFeatured?
-    '\n              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:'+T.featuredBg+';border:1px solid '+T.cardBorder+';border-radius:16px;overflow:hidden;">'+
+    '\n              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:'+T.featuredBg+';border:1px solid '+T.cardBorder+';border-radius:16px;border-collapse:separate;overflow:hidden;">'+
     '<tr><td>'+
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">'+
     '<tr><td style="padding:28px 26px 16px;">'+
@@ -204,11 +207,11 @@ function renderEmailHTML(state,options){
       '<p style="margin:0;font-family:Arial,sans-serif;color:'+dc+';font-size:12px;line-height:1.2;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;">'+emailText(dateParts.month)+'</p>'+
       '<p class="event-day" style="margin:4px 0 0;font-family:Georgia,serif;color:'+T.title+';font-size:45px;line-height:.95;font-weight:400;">'+emailText(dateParts.day)+'</p>':
       '<p style="margin:0;font-family:Arial,sans-serif;color:'+dc+';font-size:12px;line-height:1.4;font-weight:700;letter-spacing:1px;text-transform:uppercase;">'+emailText(dateParts.label)+'</p>';
-    return '\n              <table class="email-event" role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:12px;background:'+T.cardBg+';border:1px solid '+T.cardBorder+';border-radius:12px;overflow:hidden;">'+
+    return '\n              <table class="email-event" role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:12px;background:'+T.cardBg+';border:1px solid '+T.cardBorder+';border-radius:12px;border-collapse:separate;overflow:hidden;">'+
       imgRow+
       '<tr><td class="event-date-cell" width="94" rowspan="2" align="center" valign="middle" style="width:94px;padding:22px 10px 18px 16px;">'+dateBlock+(weekday?'<p style="margin:6px 0 0;font-family:Arial,sans-serif;font-size:12px;line-height:1.4;color:'+T.muted+';">'+escHtml(weekday)+'</p>':'')+'</td>'+
       '<td align="right" valign="top" style="padding:0;">'+
-      '<table role="presentation" cellpadding="0" cellspacing="0" align="right"><tr><td align="center" style="background:'+bar+';color:'+getAccentTextColor(ev.accent)+';border-radius:0 0 0 10px;padding:9px 13px 8px;font-family:Arial,sans-serif;font-size:12px;line-height:1.2;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;">'+emailText(typeLabel)+'</td></tr></table>'+
+      '<table role="presentation" cellpadding="0" cellspacing="0" align="right"><tr><td align="center" style="background:'+bar+';color:'+getAccentTextColor(ev.accent)+';border-radius:0 11px 0 10px;padding:9px 13px 8px;font-family:Arial,sans-serif;font-size:12px;line-height:1.2;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;">'+emailText(typeLabel)+'</td></tr></table>'+
       '</td></tr><tr><td valign="top" style="padding:2px 18px 18px 12px;">'+
       '<p style="margin:0 0 6px;font-family:Arial,sans-serif;color:'+T.title+';font-size:15px;font-weight:700;">'+emailText(ev.title)+'</p>'+
       (metaParts.length?'<p style="margin:0 0 6px;font-family:Arial,sans-serif;color:'+T.muted+';font-size:12px;">'+emailText(metaParts.join(' \u00b7 '))+'</p>':'')+
@@ -218,18 +221,15 @@ function renderEmailHTML(state,options){
   }).join("");
 
   var announceBlock=showAnnounce?
-    '\n              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:20px;background:'+T.cardBg+';border:1px solid '+T.cardBorder+';border-radius:16px;">'+
+    '\n              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:20px;background:'+T.cardBg+';border:1px solid '+T.cardBorder+';border-radius:16px;border-collapse:separate;overflow:hidden;">'+
     '<tr><td style="padding:26px;">'+
     '<h2 style="margin:0 0 16px;font-family:Georgia,serif;color:'+T.title+';font-size:22px;font-weight:400;">'+annTitle+'</h2>'+
-    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>'+
-    '<td width="4" style="background:'+T.accent+';border-radius:2px;font-size:0;">&nbsp;</td>'+
-    '<td style="padding-left:16px;">'+
     '<p style="margin:0 0 12px;font-family:Georgia,serif;color:'+T.text+';font-size:16px;line-height:1.75;font-style:italic;">'+annQuote+'</p>'+
     (g("ann-author").trim()?'<p style="margin:0;font-family:Arial,sans-serif;color:'+T.soft+';font-size:12px;line-height:1.5;">\u2014 <strong style="color:'+T.title+';">'+annAuthor+'</strong></p>':'')+
-    '</td></tr></table></td></tr></table>':"";
+    '</td></tr></table>':"";
 
-  var linksBlock=showLinks?renderActionCardsHTML(fields,preview):'';
+  var linksBlock=showLinks?renderActionCardsHTML(fields,preview,T.accent):'';
 
-  var html=stabilizeEmailColors('<!doctype html>\n<html lang="en">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <meta name="x-apple-disable-message-reformatting">\n  <meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">\n  <meta name="color-scheme" content="light">\n  <meta name="supported-color-schemes" content="light">\n  <title>ASME OSU Newsletter</title>\n  <style>\n    body,table,td,p,a{-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;}\n    table,td{border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;}\n    img{border:0;outline:none;text-decoration:none;-ms-interpolation-mode:bicubic;display:block;}\n    body{margin:0!important;padding:0!important;width:100%!important;background:'+T.bg+';}\n    a{text-decoration:none;}\n    :root{color-scheme:light;supported-color-schemes:light;}\n    a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important;font-size:inherit!important;font-family:inherit!important;font-weight:inherit!important;line-height:inherit!important;}\n    @media screen and (max-width:600px){.action-col{display:block!important;width:100%!important;height:auto!important;padding:0 0 12px!important;}.action-card{height:auto!important;}.footer-col{display:block!important;width:100%!important;box-sizing:border-box!important;}.footer-org{padding:0 0 24px!important;}.footer-social{padding:24px 0 0!important;border-left:0!important;border-top:1px solid #464a51!important;}.footer-main{padding:26px 22px!important;}.footer-subscription{padding:16px 22px!important;}}\n    @media screen and (max-width:'+(Number(emailWidth)+20)+'px){.container{width:100%!important;}.pad{padding-left:16px!important;padding-right:16px!important;}.social-item{display:block!important;padding:0 0 8px!important;}.event-date-cell{width:64px!important;padding-left:8px!important;padding-right:8px!important;}.event-day{font-size:36px!important;}}\n  </style>\n</head>\n<body style="margin:0;padding:0;background:'+T.bg+';">\n  <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;color:'+T.bg+';">'+preheader+'<span aria-hidden="true">'+new Array(81).join('&#8204;&nbsp;')+'</span></div>\n  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:'+T.bg+';">\n    <tr><td align="center" style="padding:26px 12px;">\n      '+(g('s-mirror-link')==='1'?'<p style="margin:0 0 12px;font-family:Arial,sans-serif;font-size:12px;line-height:1.5;"><a href="{{ mirror }}" style="color:'+T.muted+';text-decoration:underline;">View in browser</a></p>':'')+'<table role="presentation" width="'+emailWidth+'" cellpadding="0" cellspacing="0" class="container" style="width:'+emailWidth+'px;max-width:'+emailWidth+'px;">\n        <tr><td class="email-logo-surface" style="background:'+T.headerBg+';border-radius:18px 18px 0 0;overflow:hidden;">\n          <table role="presentation" width="100%" cellpadding="0" cellspacing="0">\n            <tr><td style="height:6px;background:'+T.accent+';font-size:0;line-height:0;">&nbsp;</td></tr>\n            <tr><td align="center" style="padding:24px 30px 18px;"><img src="'+escHtml(logo)+'" width="360"'+logoHeight+' alt="ASME at The Ohio State University" style="width:360px;max-width:100%;height:auto;"></td></tr>\n            <tr><td align="center" style="background:'+T.accent+';padding:14px 28px;"><p style="margin:0;font-family:Arial,sans-serif;font-size:12px;line-height:1.4;color:'+T.buttonText+';font-weight:700;letter-spacing:2.4px;text-transform:uppercase;">'+issueBar+'</p></td></tr>\n          </table>\n        </td></tr>\n        <tr><td class="pad" style="background:'+T.bodyBg+';padding:24px 18px 18px;">\n          '+orderedSectionsHTML(clean,{featured:featuredBlock,events:events.length&&!listedEvents.length?'':'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:20px;"><tr><td style="padding:0 0 10px;border-bottom:1px solid '+T.border+';"><h2 style="margin:0;font-family:Georgia,serif;color:'+T.title+';font-size:22px;line-height:1.3;font-weight:400;">Upcoming Events</h2></td></tr></table>\n          '+eventCards,announce:announceBlock,links:linksBlock},T,preview)+'\n        </td></tr>\n        <tr><td>'+renderNewsletterFooterHTML(fields,preview)+'</td></tr>\n      </table>\n    </td></tr>\n  </table>\n</body>\n</html>');
+  var html=stabilizeEmailColors('<!doctype html>\n<html lang="en">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <meta name="x-apple-disable-message-reformatting">\n  <meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">\n  <meta name="color-scheme" content="light">\n  <meta name="supported-color-schemes" content="light">\n  <title>ASME OSU Newsletter</title>\n  <style>\n    body,table,td,p,a{-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;}\n    table,td{border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;}\n    img{border:0;outline:none;text-decoration:none;-ms-interpolation-mode:bicubic;display:block;}\n    body{margin:0!important;padding:0!important;width:100%!important;background:'+T.bg+';}\n    a{text-decoration:none;}\n    :root{color-scheme:light;supported-color-schemes:light;}\n    a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important;font-size:inherit!important;font-family:inherit!important;font-weight:inherit!important;line-height:inherit!important;}\n    @media screen and (max-width:600px){.action-col{display:block!important;width:100%!important;height:auto!important;padding:0 0 12px!important;}.action-card{height:auto!important;}.footer-col{display:block!important;width:100%!important;box-sizing:border-box!important;}.footer-org{padding:0 0 24px!important;}.footer-social{padding:24px 0 0!important;border-left:0!important;border-top:1px solid #464a51!important;}.footer-main{padding:26px 22px!important;}.footer-subscription{padding:16px 22px!important;}}\n    @media screen and (max-width:'+(Number(emailWidth)+20)+'px){.container{width:100%!important;}.pad{padding-left:16px!important;padding-right:16px!important;}.social-item{display:block!important;padding:0 0 8px!important;}.event-date-cell{width:64px!important;padding-left:8px!important;padding-right:8px!important;}.event-day{font-size:36px!important;}}\n  </style>\n</head>\n<body style="margin:0;padding:0;background:'+T.bg+';">\n  <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;color:'+T.bg+';">'+preheader+'<span aria-hidden="true">'+new Array(81).join('&#8204;&nbsp;')+'</span></div>\n  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:'+T.bg+';">\n    <tr><td align="center" style="padding:26px 12px;">\n      '+(g('s-mirror-link')==='1'?'<p style="margin:0 0 12px;font-family:Arial,sans-serif;font-size:12px;line-height:1.5;"><a href="{{ mirror }}" style="color:'+T.muted+';text-decoration:underline;">View in browser</a></p>':'')+'<table role="presentation" width="'+emailWidth+'" cellpadding="0" cellspacing="0" class="container" style="width:'+emailWidth+'px;max-width:'+emailWidth+'px;">\n        <tr><td class="email-logo-surface" style="background:'+T.headerBg+';border-radius:18px 18px 0 0;overflow:hidden;">\n          <table role="presentation" width="100%" cellpadding="0" cellspacing="0">\n            <tr><td align="center" style="padding:28px 24px '+(artUrl?'14px':'26px')+';"><img src="'+escHtml(logoArt.url)+'" width="'+logoArt.width+'"'+logoHeight+' alt="ASME at The Ohio State University" style="width:'+logoArt.width+'px;max-width:100%;height:auto;"></td></tr>'+artRow+'\n            <tr><td align="center" style="background:'+T.accent+';padding:14px 28px;"><p style="margin:0;font-family:Arial,sans-serif;font-size:12px;line-height:1.4;color:'+T.buttonText+';font-weight:700;letter-spacing:2.4px;text-transform:uppercase;">'+issueBar+'</p></td></tr>\n          </table>\n        </td></tr>\n        <tr><td class="pad" style="background:'+T.bodyBg+';padding:24px 18px 18px;">\n          '+orderedSectionsHTML(clean,{featured:featuredBlock,events:events.length&&!listedEvents.length?'':'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:20px;"><tr><td style="padding:0 0 10px;border-bottom:1px solid '+T.border+';"><h2 style="margin:0;font-family:Georgia,serif;color:'+T.title+';font-size:22px;line-height:1.3;font-weight:400;">Upcoming Events</h2></td></tr></table>\n          '+eventCards,announce:announceBlock,links:linksBlock},T,preview)+'\n        </td></tr>\n        <tr><td>'+renderNewsletterFooterHTML(fields,preview)+'</td></tr>\n      </table>\n    </td></tr>\n  </table>\n</body>\n</html>');
   return preview&&options.darkSimulation?simulateClientDark(html):html;
 }
