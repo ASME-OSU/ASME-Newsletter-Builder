@@ -1,26 +1,18 @@
-/* ── EMAIL THEMES ── Each theme pairs header artwork with matching colors for the Light and Navy Dark
-   appearances. Artwork comes from scripts/build-email-art.mjs; headerBg must match its background. */
+/* ── EMAIL THEMES ── Standard has no artwork. Each seasonal theme adds a painted scene of the Oval for the Light and Navy Dark
+   appearances. Artwork comes from scripts/build-email-art.mjs; the top of each sky (SKY there) must match headerBg. */
 (function(global){
   'use strict';
-  var ART_BASE='https://asme-osu.github.io/ASME-Newsletter-Builder/assets/email-art/',ART_VERSION='1';
+  var ART_BASE='https://asme-osu.github.io/ASME-Newsletter-Builder/assets/email-art/',ART_VERSION='2';
+  /* Ohio State colors stay the same all year: scarlet bars and buttons on white or navy. Only the scene changes.
+     NAVY also covers the retired dark appearances, whose own header colors would not match the night skies. */
+  var LIGHT={},NAVY={bg:'#071426',headerBg:'#0f3460',featuredBg:'#0f3460',bodyBg:'#0d1f38',cardBg:'#162d52'};
   var LIST=[
-    {id:'',name:'Standard',art:'engineering',light:{},navy:{}},
-    {id:'halloween',name:'Halloween',art:'halloween',from:'10-15',through:'10-31',
-      light:{bg:'#efe6da',headerBg:'#fff8ee',accent:'#3b1f52',tag:'#a33f00'},
-      navy:{bg:'#120a1c',headerBg:'#261238',featuredBg:'#261238',bodyBg:'#1a0f28',cardBg:'#2c1a40',accent:'#b84a00',tag:'#ffb066',muted:'#cdb4e6',subtle:'#d3c6e0'}},
-    {id:'fall',name:'Fall',art:'fall',from:'11-01',through:'11-28',
-      light:{bg:'#eee6da',headerBg:'#fdf7ee',accent:'#8a3b12',tag:'#8a3b12'},
-      navy:{bg:'#17100a',headerBg:'#33200f',featuredBg:'#33200f',bodyBg:'#21160c',cardBg:'#3a2715',accent:'#a8430f',tag:'#ffb574',muted:'#e6c4a0',subtle:'#ddcbb8'}},
-    {id:'winter',name:'Winter',art:'winter',from:'12-15',through:'02-20',
-      light:{bg:'#e2ebf2',headerBg:'#f2f8fc',accent:'#1d4e7a',tag:'#1d4e7a'},
-      navy:{bg:'#06131f',headerBg:'#0d2c47',featuredBg:'#0d2c47',bodyBg:'#0a2033',cardBg:'#143a58',accent:'#1f6aa0',tag:'#9fd0f5'}},
-    {id:'finals',name:'Finals week',art:'finals',from:'11-29',through:'12-14',also:['04-18','05-05'],
-      light:{bg:'#e9e7e1',headerBg:'#f8f6f1',accent:'#2f3b4a',tag:'#9f0a28'},
-      navy:{bg:'#101418',headerBg:'#212a34',featuredBg:'#212a34',bodyBg:'#171d24',cardBg:'#28323d',accent:'#ba0c2f',tag:'#ffb3c0',muted:'#c9d3de'}},
-    {id:'spring',name:'Spring',art:'spring',from:'03-15',through:'04-17',
-      light:{bg:'#e6eee2',headerBg:'#f6fbf3',accent:'#2f6b3f',tag:'#2f6b3f'},
-      navy:{bg:'#0a1710',headerBg:'#153523',featuredBg:'#153523',bodyBg:'#0f2519',cardBg:'#1c4430',accent:'#28704a',tag:'#a9e0b8',muted:'#b5e0bf',subtle:'#c5d8ca',soft:'#b5c9bb'}},
-    {id:'plain',name:'No artwork',art:'',light:{},navy:{}}
+    {id:'',name:'Standard',art:'',light:{},navy:{}},
+    {id:'halloween',name:'Halloween',art:'halloween',from:'10-15',through:'10-31',light:LIGHT,navy:NAVY},
+    {id:'fall',name:'Fall',art:'fall',from:'11-01',through:'11-28',light:LIGHT,navy:NAVY},
+    {id:'winter',name:'Winter',art:'winter',from:'12-15',through:'02-20',light:LIGHT,navy:NAVY},
+    {id:'finals',name:'Finals week',art:'finals',from:'11-29',through:'12-14',also:['04-18','05-05'],light:LIGHT,navy:NAVY},
+    {id:'spring',name:'Spring',art:'spring',from:'03-15',through:'04-17',light:LIGHT,navy:NAVY}
   ];
   function get(id){return LIST.find(function(theme){return theme.id===id;})||LIST[0];}
   // The theme that fits a send date, or '' when no season applies.
@@ -36,7 +28,7 @@
     return Object.assign({},base,get(id)[look(appearance)]);
   }
   function artUrl(id,appearance,preview){
-    var art=get(id).art;return art?assetUrl(art+'-'+look(appearance)+'.png',preview):'';
+    var art=get(id).art;return art?assetUrl(art+'-'+look(appearance)+'.jpg',preview):'';
   }
   function assetUrl(file,preview){return (preview?'assets/email-art/':ART_BASE)+file+'?v='+ART_VERSION;}
   /* The two chapter logos were saved with different margins, so the same width showed them at different

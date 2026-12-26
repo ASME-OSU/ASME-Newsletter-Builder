@@ -33,13 +33,13 @@ The builder auto-saves in the current browser. Drafts are not automatically shar
 
 ## Newsletter themes
 
-**Setup → Design → Theme** changes the header artwork and colors for one issue: Standard (engineering), Halloween, Fall, Winter, Finals week, Spring, or No artwork. Each works with Light and Navy Dark. The theme that suits the send date is labeled, but nothing changes until an officer picks it. New issues and planned drafts start with Standard, so a seasonal theme never carries over.
+**Setup → Design → Theme** changes the header for one issue. Standard shows only the logo and issue bar. Halloween, Fall, Winter, Finals week and Spring add a painted scene of the Oval and University Hall in that season; bars and buttons stay scarlet in every theme. Each works with Light (a day scene) and Navy Dark (a night scene). The theme that suits the send date is labeled, but nothing changes until an officer picks it. New issues and planned drafts start with Standard, so a seasonal theme never carries over.
 
-- Colors, dates and artwork names are in `newsletter-themes.js`. Artwork is drawn by `scripts/build-email-art.mjs`; each artwork background must match its theme's `headerBg`.
-- To add a theme, add its ID to `EMAIL_THEMES` in `newsletter-core.js`, its colors in `newsletter-themes.js` and its drawing in the script. When artwork changes, raise `ART_VERSION`.
+- Colors, dates and artwork names are in `newsletter-themes.js`. Artwork is drawn by `scripts/build-email-art.mjs`; the top of each sky (`SKY`) must match its theme's `headerBg`.
+- To add a theme, add its ID to `EMAIL_THEMES` in `newsletter-core.js`, its entry in `newsletter-themes.js` and its drawing in the script. When artwork changes, raise `ART_VERSION`.
 - Artwork is decorative (empty `alt`). If a mail app blocks images, the header still shows the logo text and issue bar.
 - The two chapter logos hosted on Brevo have different margins. Emails use matched copies from `assets/email-art/`, so both appear the same size. Other logo URLs are used as given.
-- Publish artwork before sending an email that uses it. Do not rename or delete files used by past issues.
+- Publish artwork before sending an email that uses it. Do not rename or delete files used by past issues; the `.png` scenes there are from the first version.
 
 ## Calendar importing
 

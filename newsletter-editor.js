@@ -160,10 +160,10 @@ function buildEmailThemes(){
   var row=document.getElementById("email-theme-row");if(!row)return;
   var selected=g("s-email-theme"),suggested=NewsletterThemes.suggest(g("s-send-date"));
   // Rebuild only when something shown here changed, so typing elsewhere never moves focus.
-  var key=[selected,activeTheme,suggested].join("|");if(row.dataset.key===key)return;row.dataset.key=key;
+  var key=[selected,activeTheme,suggested,getActiveLogoUrl()].join("|");if(row.dataset.key===key)return;row.dataset.key=key;
   row.innerHTML=NewsletterThemes.LIST.map(function(theme){
     var on=theme.id===selected,art=NewsletterThemes.artUrl(theme.id,activeTheme,true),fits=theme.id&&theme.id===suggested;
-    return '<button type="button" class="email-theme '+(on?'selected':'')+'" aria-pressed="'+on+'" data-email-theme="'+theme.id+'"><span class="email-theme-art" style="background:'+NewsletterThemes.colors(THEMES[activeTheme],activeTheme,theme.id).headerBg+';">'+(art?'<img src="'+art+'" alt="" width="380" height="55">':'')+'</span><span class="email-theme-name">'+theme.name+(fits?'<small>Fits your send date</small>':'')+'</span></button>';
+    return '<button type="button" class="email-theme '+(on?'selected':'')+'" aria-pressed="'+on+'" data-email-theme="'+theme.id+'"><span class="email-theme-art" style="background:'+NewsletterThemes.colors(THEMES[activeTheme],activeTheme,theme.id).headerBg+';">'+(art?'<img src="'+art+'" alt="" width="380" height="110">':'<img class="email-theme-logo" src="'+escHtml(NewsletterThemes.logo(getActiveLogoUrl(),true).url)+'" alt="">')+'</span><span class="email-theme-name">'+theme.name+(fits?'<small>Fits your send date</small>':'')+'</span></button>';
   }).join("");
 }
 function setEmailTheme(id){
