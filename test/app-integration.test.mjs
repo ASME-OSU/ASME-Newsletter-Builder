@@ -401,7 +401,7 @@ test("builder loads, imports calendar events, avoids ID collisions, and escapes 
   assert.match(exported, /Engineering &lt;Design&gt; &amp; &quot;Build&quot;/);
   assert.match(exported, /First line<br>Second line/);
   assert.doesNotMatch(exported, /javascript:alert/);
-  assert.match(exported, /width="360"(?: height="\d+")? alt="ASME at The Ohio State University"/);
+  assert.match(exported, /width="300" height="138" alt="ASME at The Ohio State University"/);
   assert.match(exported, /font-size:45px/);
   assert.match(exported, />Info Session</);
   assert.doesNotMatch(exported, /<tr><td width="5" style="background:/);
@@ -477,10 +477,10 @@ test("readiness, organization defaults, previews, event warnings, revisions, and
   window.setPreviewMode("mobile");
   window.toggleDarkSimulation();
   assert.equal(window.document.getElementById("preview-panel").classList.contains("simulate-client-dark"), true);
-  assert.equal(window.document.getElementById("preview-frame").contentDocument.querySelector(".email-logo-surface img").src, window.document.getElementById("s-logo").value);
+  assert.equal(window.document.getElementById("preview-frame").contentDocument.querySelector(".email-logo-surface img").getAttribute("src"), "assets/email-art/logo-light.png?v=1", "the light header keeps its dark-text logo");
   assert.equal(window.document.getElementById("preview-frame").contentDocument.querySelector("td.pad").getAttribute("style").match(/background-color:(#[0-9a-f]{6})/)[1], "#1f1f1f");
   assert.doesNotMatch(window.generateHTML(), /#1f1f1f/);
-  assert.match(window.generateHTML(), new RegExp(window.document.getElementById("s-logo-light").value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  assert.match(window.generateHTML(), /ASME-Newsletter-Builder\/assets\/email-art\/logo-light\.png/);
 
   window.events = [
     { id: 301, date: "OCT 2", time: "6:00 PM", title: "Design Workshop", location: "A", description: "A", eventType: "workshop", accent: "blue", showImg: false, imgUrl: "", imgAlt: "", showLink: false, linkUrl: "", linkText: "" },

@@ -64,7 +64,6 @@ function getActiveLogoUrl(){
   var lightLogo=Core.safeUrl(g("s-logo-light"));
   return activeTheme==="light"&&lightLogo?lightLogo:defaultLogo;
 }
-function getPreviewLogoUrl(){return darkSimulation?(Core.safeUrl(g("s-logo"))||getActiveLogoUrl()):getActiveLogoUrl();}
 
 function getOrganizationDefaults(){
   try{
@@ -146,8 +145,9 @@ function buildThemeChips(){
   var selectedMode=activeTheme==="light"?"light":"navy";
   r.innerHTML=selectableThemes.map(function(k){
     var t=THEMES[k],selected=k===selectedMode;
-    return '<button type="button" class="theme-chip '+(selected?'selected':'')+'" aria-pressed="'+selected+'" onclick="setTheme(\''+k+'\')"><span class="theme-swatch" aria-hidden="true" style="background:'+t.headerBg+';border-top-color:'+t.accent+';"><i style="background:'+t.title+';"></i></span><span>'+t.name+'</span><svg class="theme-selection" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></button>';
+    return '<button type="button" class="theme-chip '+(selected?'selected':'')+'" aria-pressed="'+selected+'" onclick="setTheme(\''+k+'\')"><span class="theme-swatch" aria-hidden="true" style="background:'+t.headerBg+';"><i style="background:'+t.title+';"></i></span><span>'+t.name+'</span><svg class="theme-selection" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></button>';
   }).join("");
+  buildEmailThemes();
   var note=document.getElementById("theme-mode-note");
   if(note){
     var legacy=activeTheme!=="light"&&activeTheme!=="navy";
@@ -156,6 +156,21 @@ function buildThemeChips(){
       "Light is recommended for readability. Use Navy Dark when you want a darker presentation.";
   }
 }
+function buildEmailThemes(){
+  var row=document.getElementById("email-theme-row");if(!row)return;
+  var selected=g("s-email-theme"),suggested=NewsletterThemes.suggest(g("s-send-date"));
+  // Rebuild only when something shown here changed, so typing elsewhere never moves focus.
+  var key=[selected,activeTheme,suggested].join("|");if(row.dataset.key===key)return;row.dataset.key=key;
+  row.innerHTML=NewsletterThemes.LIST.map(function(theme){
+    var on=theme.id===selected,art=NewsletterThemes.artUrl(theme.id,activeTheme,true),fits=theme.id&&theme.id===suggested;
+    return '<button type="button" class="email-theme '+(on?'selected':'')+'" aria-pressed="'+on+'" data-email-theme="'+theme.id+'"><span class="email-theme-art" style="background:'+NewsletterThemes.colors(THEMES[activeTheme],activeTheme,theme.id).headerBg+';">'+(art?'<img src="'+art+'" alt="" width="380" height="55">':'')+'</span><span class="email-theme-name">'+theme.name+(fits?'<small>Fits your send date</small>':'')+'</span></button>';
+  }).join("");
+}
+function setEmailTheme(id){
+  document.getElementById("s-email-theme").value=id;buildEmailThemes();render();
+  var button=document.querySelector('[data-email-theme="'+id+'"]');if(button)button.focus();
+}
+document.addEventListener("click",function(event){var button=event.target.closest("[data-email-theme]");if(button)setEmailTheme(button.dataset.emailTheme);});
 function setTheme(k){if(k!=="light"&&k!=="navy")return;activeTheme=k;buildThemeChips();render();}
 
 var workspaceView="edit",workspaceScroll={edit:0,preview:0};
@@ -694,7 +709,7 @@ function browseFeatureEvents(){
 /* The preview shows renderEmailHTML() output itself, written into a sandboxed
    frame (no scripts run inside it), so it cannot drift from what Brevo receives. */
 var previewFrameTimer=null;
-function previewEmailHTML(){return renderEmailHTML(collectState(),{preview:true,logoUrl:getPreviewLogoUrl(),darkSimulation:darkSimulation});}
+function previewEmailHTML(){return renderEmailHTML(collectState(),{preview:true,darkSimulation:darkSimulation});}
 function fitPreviewFrame(keepHeight){
   var frame=document.getElementById("preview-frame"),doc=frame&&frame.contentDocument;
   if(!doc||!doc.documentElement)return;
@@ -736,7 +751,7 @@ function renderLiveTools(){
   var inboxSubject=document.getElementById("inbox-subject"),inboxPreheader=document.getElementById("inbox-preheader");
   if(inboxSubject){inboxSubject.textContent=subject||"ASME Newsletter · Events & updates";inboxSubject.title=subject?"Edit email subject":"Sample subject — click to add your subject";}
   if(inboxPreheader){inboxPreheader.textContent=preheader||"See what’s coming up with Ohio State ASME.";inboxPreheader.title=preheader?"Edit inbox preview":"Sample preview text — click to add yours";}
-  renderReadiness();syncWorkflowHints();
+  renderReadiness();syncWorkflowHints();buildEmailThemes();
 }
 
 function setPreviewMode(mode){
@@ -1185,7 +1200,7 @@ function startBlankIssue(){
     "feat-btn-text":"RSVP Now","feat-btn-url":"https://org.osu.edu/asme/calendar/",
     "ann-title":"From the Board","ann-quote":"","ann-author":"",
     "issue-bar-text":"Biweekly Newsletter · "+new Date().toLocaleDateString('en-US',{month:'long',year:'numeric'}),
-    "s-subject":"","s-preheader":"","s-send-date":"","s-issue-from":"","s-issue-through":"","feat-dateISO":"","ann-confirmed-for":"","s-plan-issue":""
+    "s-subject":"","s-preheader":"","s-send-date":"","s-issue-from":"","s-issue-through":"","feat-dateISO":"","ann-confirmed-for":"","s-plan-issue":"","s-email-theme":""
   };
   Object.keys(blanks).forEach(function(k){var el=document.getElementById(k);if(el)el.value=blanks[k];});
   applyOrganizationDefaults(getOrganizationDefaults());

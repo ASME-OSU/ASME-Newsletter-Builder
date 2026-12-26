@@ -368,7 +368,7 @@ body { font: 14px/1.5 var(--font-ui); }
 /* Theme color samples are separate from the selected-control treatment. */
 #editor .theme-chip { background:var(--surface);color:var(--ink);border:2px solid var(--border);justify-content:flex-start;gap:10px;box-shadow:none; }
 #editor .theme-chip.selected { background:var(--surface-muted);border-color:var(--focus); }
-.theme-swatch { display:inline-flex;align-items:center;justify-content:center;flex:0 0 26px;height:30px;border:1px solid var(--border-strong);border-top-width:5px;border-radius:4px; }
+.theme-swatch { display:inline-flex;align-items:center;justify-content:center;flex:0 0 26px;height:30px;border:1px solid var(--border-strong);border-radius:4px; }
 .theme-swatch i { display:block;width:14px;height:3px;border-radius:1px; }
 .theme-selection { flex:none;margin-left:auto;visibility:hidden; }
 .theme-chip.selected .theme-selection { visibility:visible; }

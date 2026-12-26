@@ -6,6 +6,8 @@
   var CHAPTER_MAILING_ADDRESS = "American Society of Mechanical Engineers\n@ The Ohio State University\nScott Laboratory, Office N147\n201 W 19th Ave\nColumbus, OH 43210";
   function upgradeMailingAddress(value){var address=asString(value);return address.trim()==="American Society of Mechanical Engineers · Columbus, OH 43210"?CHAPTER_MAILING_ADDRESS:address;}
   var ALLOWED_THEMES = ["navy", "light", "slate", "dark", "osu"];
+  // Seasonal artwork and colors (newsletter-themes.js). Empty means the standard theme.
+  var EMAIL_THEMES = ["halloween", "fall", "winter", "finals", "spring", "plain"];
   var ALLOWED_ACCENTS = ["blue", "red", "green", "gold"];
   var ALLOWED_EVENT_TYPES = ["event", "gbm", "workshop", "social", "info", "tour"];
   var FIELD_IDS = [
@@ -14,7 +16,7 @@
     "ql1-title", "ql1-sub", "ql1-btn", "ql1-url", "ql2-title", "ql2-sub", "ql2-btn", "ql2-url",
     "ql3-title", "ql3-sub", "ql3-btn", "ql3-url", "issue-bar-text", "footer-name", "footer-addr",
     "s-logo", "s-logo-light", "s-website", "s-ig-url", "s-ig-handle", "s-li-url", "s-gm-url", "s-unsub",
-    "s-subject", "s-preheader", "s-mirror-link", "email-width", "s-send-date", "s-issue-from", "s-issue-through", "feat-dateISO", "ann-confirmed-for", "s-plan-issue"
+    "s-subject", "s-preheader", "s-mirror-link", "email-width", "s-send-date", "s-issue-from", "s-issue-through", "feat-dateISO", "ann-confirmed-for", "s-plan-issue", "s-email-theme"
   ];
 
   function asString(value, fallback) {
@@ -100,12 +102,6 @@
     var expected=new Date(displayed+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'long',timeZone:'UTC'});
     return {dateISO:displayed,calendarMismatch:Boolean(iso&&iso!==displayed),weekdayMismatch:weekdays.length===1&&weekdays[0].slice(0,3).toLowerCase()!==expected.slice(0,3).toLowerCase(),expectedWeekday:expected};
   }
-  function knownLogoSize(url){
-    if(url==='https://img.mailinblue.com/11115816/images/content_library/original/6a5740d5d5fa2e1f36b1638d.png')return {width:360,height:120};
-    if(url==='https://img.mailinblue.com/11115816/images/content_library/original/6a574002fc35afde1ddd649a.png')return {width:360,height:180};
-    return null;
-  }
-
   var LINK_LABELS = { rsvp: "RSVP", register: "Register", registration: "Register", "sign up": "Sign up", signup: "Sign up", "sign-up": "Sign up", ticket: "Get tickets", tickets: "Get tickets", apply: "Apply", link: "Learn more" };
   function decodeEntities(text) {
     return text.replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
@@ -241,6 +237,7 @@
     return FIELD_IDS.reduce(function (output, id) {
       // Always present, so loading a draft without a plan clears the previous link.
       if(id==="s-plan-issue") output[id]=/^[A-Za-z0-9-]{1,100}$/.test(asString(input[id]))?asString(input[id]):"";
+      else if(id==="s-email-theme") output[id]=EMAIL_THEMES.indexOf(input[id])>=0?input[id]:"";
       else if(id==="s-mirror-link") output[id]=input[id]==="1"?"1":"";
       else if (["s-send-date", "s-issue-from", "s-issue-through", "feat-dateISO", "ann-confirmed-for"].indexOf(id)>=0) output[id]=normalizeDateISO(input[id]);
       else if (Object.prototype.hasOwnProperty.call(input, id)) output[id] = id==="footer-addr"?upgradeMailingAddress(input[id]):asString(input[id]);
@@ -486,7 +483,6 @@
     eventLinkLabel: eventLinkLabel,
     eventWeekday: eventWeekday,
     dateConsistency: dateConsistency,
-    knownLogoSize: knownLogoSize,
     inferEventType: inferEventType,
     eventCategory: eventCategory,
     parseEventDescription: parseEventDescription,

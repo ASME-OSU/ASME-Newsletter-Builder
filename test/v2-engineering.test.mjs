@@ -31,7 +31,7 @@ test('the preview frame shows exactly the exported email, apart from local icon 
   const frame=d.getElementById('preview-frame');
   assert.equal(frame.getAttribute('sandbox').split(/\s+/).includes('allow-scripts'),false,'no script runs inside the preview');
   w.applyState(fullState(w));
-  const exported=new JSDOM(w.generateHTML().replaceAll(w.EMAIL_ICON_BASE,'assets/email-icons/')).window.document;
+  const exported=new JSDOM(w.generateHTML().replaceAll(w.EMAIL_ICON_BASE,'assets/email-icons/').replaceAll('https://asme-osu.github.io/ASME-Newsletter-Builder/assets/email-art/','assets/email-art/')).window.document;
   assert.equal(frameDoc(d).body.innerHTML,exported.body.innerHTML);
   assert.equal(frameDoc(d).compatMode,'CSS1Compat','the preview renders in standards mode like the email');
   assert.equal(d.querySelector('#preview-inner .pv-body, #preview-inner .pv-event'),null,'the parallel preview markup is gone');

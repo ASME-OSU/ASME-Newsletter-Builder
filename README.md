@@ -31,6 +31,16 @@ The builder auto-saves in the current browser. Drafts are not automatically shar
 - **Copied to Brevo** means the HTML was copied and has not been edited since. The builder cannot tell whether Brevo sent it.
 - **Export plan** saves the plan and its drafts in one file for the next officer to import. Plans are stored in one browser and are not synced.
 
+## Newsletter themes
+
+**Setup → Design → Theme** changes the header artwork and colors for one issue: Standard (engineering), Halloween, Fall, Winter, Finals week, Spring, or No artwork. Each works with Light and Navy Dark. The theme that suits the send date is labeled, but nothing changes until an officer picks it. New issues and planned drafts start with Standard, so a seasonal theme never carries over.
+
+- Colors, dates and artwork names are in `newsletter-themes.js`. Artwork is drawn by `scripts/build-email-art.mjs`; each artwork background must match its theme's `headerBg`.
+- To add a theme, add its ID to `EMAIL_THEMES` in `newsletter-core.js`, its colors in `newsletter-themes.js` and its drawing in the script. When artwork changes, raise `ART_VERSION`.
+- Artwork is decorative (empty `alt`). If a mail app blocks images, the header still shows the logo text and issue bar.
+- The two chapter logos hosted on Brevo have different margins. Emails use matched copies from `assets/email-art/`, so both appear the same size. Other logo URLs are used as given.
+- Publish artwork before sending an email that uses it. Do not rename or delete files used by past issues.
+
 ## Calendar importing
 
 The **Calendar** tab lists upcoming events from the public ASME Google Calendar. Clicking **Import Event** creates a normal editable newsletter event containing the calendar title, date, time, location, description, and source link. Editing the imported copy does not change Google Calendar.
@@ -125,6 +135,8 @@ Then open `http://localhost:8000`.
 - `newsletter-email.js` — the one email renderer (export and preview) and the preview-only dark simulation
 - `newsletter-readiness.js` — pure validation and field destinations
 - `newsletter-links.js` — link-check invalidation and async race protection
+- `newsletter-themes.js` — seasonal themes: artwork, colors, suggested dates and matched logos
+- `scripts/build-email-art.mjs` — draws the theme artwork in `assets/email-art/`
 - `newsletter-planner.js` — semester plan rules: dates, coverage, drafts, calendar changes and the plan file
 - `newsletter-semester.js` — the semester plan dialog and its links to the editor and saved issues
 - `newsletter-library.js` — named local issue storage
@@ -198,7 +210,7 @@ Phase 5 added an optional Google Apps Script page for sharing drafts and creatin
 
 ## One renderer and email checks (v2 phase 6)
 
-The preview is the exported email itself: `renderEmailHTML(state, {preview: true})` is written into a sandboxed frame (`allow-same-origin` only, so nothing inside it runs scripts). Preview mode changes only three things: quick-link and footer icons load from the local `assets/email-icons/` copies, the logo follows the preview's dark simulation, and **Email dark mode** recolors light surfaces and dark text the way many mail clients do. Surfaces the email deliberately keeps (the logo backplate and dark brand colors) stay as sent. Image load failures are recorded by listeners the editor attaches to the frame's images, so the email never carries `onload`/`onerror` attributes.
+The preview is the exported email itself: `renderEmailHTML(state, {preview: true})` is written into a sandboxed frame (`allow-same-origin` only, so nothing inside it runs scripts). Preview mode changes only two things: icons, artwork and the chapter logos load from the local `assets/` copies, and **Email dark mode** recolors light surfaces and dark text the way many mail clients do. Surfaces the email deliberately keeps (the logo backplate and dark brand colors) stay as sent. Image load failures are recorded by listeners the editor attaches to the frame's images, so the email never carries `onload`/`onerror` attributes.
 
 Readiness reports the email's size and warns above 90 KB, because Gmail clips messages at about 102 KB. Tests check, for every theme with every optional section on, that the email has no scripts or inline handlers, every image has `alt`, and every link is `http(s)`, `mailto` or a Brevo variable such as `{{ unsubscribe }}`.
 

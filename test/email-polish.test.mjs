@@ -43,8 +43,6 @@ test('mirror setting is optional, survives handoff and defaults, and older draft
  const round=w.Core.readDraftDocument(JSON.stringify(w.Core.createDraftDocument(state)));w.applyState(round);assert.equal(box.checked,true);
  w.applyState({events:[],fields:{}});assert.equal(box.checked,false);
  const output=w.generateHTML();assert.match(output,/format-detection/);assert.match(output,/color-scheme/);assert.ok(output.split('&#8204;&nbsp;').length>60);
- assert.equal(w.Core.knownLogoSize('https://example.com/custom.png'),null);
- assert.equal(w.Core.knownLogoSize('https://img.mailinblue.com/11115816/images/content_library/original/6a5740d5d5fa2e1f36b1638d.png').height,120);
  }finally{w.close();}
 });
 test('Guide opens Auto-fill review without applying it',async()=>{
