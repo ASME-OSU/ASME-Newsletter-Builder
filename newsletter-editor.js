@@ -163,7 +163,7 @@ function buildEmailThemes(){
   var key=[selected,activeTheme,suggested,getActiveLogoUrl()].join("|");if(row.dataset.key===key)return;row.dataset.key=key;
   row.innerHTML=NewsletterThemes.LIST.map(function(theme){
     var on=theme.id===selected,art=NewsletterThemes.artUrl(theme.id,activeTheme,true),fits=theme.id&&theme.id===suggested;
-    return '<button type="button" class="email-theme '+(on?'selected':'')+'" aria-pressed="'+on+'" data-email-theme="'+theme.id+'"><span class="email-theme-art" style="background:'+NewsletterThemes.colors(THEMES[activeTheme],activeTheme,theme.id).headerBg+';">'+'<img class="email-theme-logo" src="'+escHtml(NewsletterThemes.logo(getActiveLogoUrl(),true).url)+'" alt="">'+(art?'<img class="email-theme-strip" src="'+art+'" alt="" width="380" height="36">':'')+'</span><span class="email-theme-name">'+theme.name+(fits?'<small>Fits your send date</small>':'')+'</span></button>';
+    return '<button type="button" class="email-theme '+(on?'selected':'')+'" aria-pressed="'+on+'" data-email-theme="'+theme.id+'"><span class="email-theme-art" style="background:'+NewsletterThemes.colors(THEMES[activeTheme],activeTheme,theme.id).headerBg+(art?' url(\''+art+'\') center bottom / 100% auto no-repeat':'')+';"><img src="'+escHtml(NewsletterThemes.logo(getActiveLogoUrl(),true).url)+'" alt="">'+'</span><span class="email-theme-name">'+theme.name+(fits?'<small>Fits your send date</small>':'')+'</span></button>';
   }).join("");
 }
 function setEmailTheme(id){

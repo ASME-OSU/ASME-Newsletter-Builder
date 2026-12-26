@@ -17,8 +17,9 @@ test('every theme renders its artwork and readable colors in both appearances',a
    const doc=new JSDOM(html).window.document,art=doc.querySelectorAll('.email-art');
    assert.equal(art.length,theme.art?1:0,label);
    if(theme.art){
-    assert.equal(art[0].getAttribute('alt'),'');assert.match(art[0].src,/^https:\/\/asme-osu\.github\.io\/ASME-Newsletter-Builder\/assets\/email-art\//);
-    assert.ok(fs.statSync(new URL('../assets/email-art/'+new URL(art[0].src).pathname.split('/').pop(),import.meta.url)).size<40000,label+' artwork exists and is small');
+    const src=art[0].getAttribute('background');assert.ok(art[0].querySelector('img[alt^="ASME"]'),label+' logo sits on the artwork');assert.match(src,/^https:\/\/asme-osu\.github\.io\/ASME-Newsletter-Builder\/assets\/email-art\//);
+    assert.ok(fs.statSync(new URL('../assets/email-art/'+new URL(src).pathname.split('/').pop(),import.meta.url)).size<110000,label+' artwork exists and is small');
+    assert.ok(art[0].getAttribute('style').includes(`background-image:url('${src}')`),label);assert.doesNotMatch(art[0].getAttribute('style'),/box-shadow|background-color/,label+' artwork is not covered');
     assert.equal(SKY[theme.art][look],T.headerBg,label+' artwork blends into the header');
    }
    assert.equal(T.accent,'#ba0c2f',label+' keeps Ohio State scarlet');

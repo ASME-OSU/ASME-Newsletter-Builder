@@ -33,11 +33,12 @@ The builder auto-saves in the current browser. Drafts are not automatically shar
 
 ## Newsletter themes
 
-**Setup → Design → Theme** changes the header for one issue. Standard shows only the logo and issue bar. Halloween, Fall, Winter, Finals week and Spring each add a small, pale backdrop above the bar, with one scarlet item; bars and buttons stay scarlet in every theme. Each works with Light and Navy Dark. The theme that suits the send date is labeled, but nothing changes until an officer picks it. New issues and planned drafts start with Standard, so a seasonal theme never carries over.
+**Setup → Design → Theme** changes the header for one issue. Standard shows only the logo and issue bar. Halloween, Fall, Winter, Finals week and Spring each add artwork in the lower corners, behind the logo; bars and buttons stay scarlet in every theme. Each works with Light and Navy Dark. The theme that suits the send date is labeled, but nothing changes until an officer picks it. New issues and planned drafts start with Standard, so a seasonal theme never carries over.
 
 - Colors, dates and artwork names are in `newsletter-themes.js`. Artwork is drawn by `scripts/build-email-art.mjs`; its background (`SKY`) must match its theme's `headerBg`.
 - To add a theme, add its ID to `EMAIL_THEMES` in `newsletter-core.js`, its entry in `newsletter-themes.js` and its drawing in the script. When artwork changes, raise `ART_VERSION`.
-- Artwork is decorative (empty `alt`). If a mail app blocks images, the header still shows the logo text and issue bar.
+- Artwork is a background image on the logo cell, so screen readers skip it. Mail apps that do not show background images, such as classic Outlook on Windows, show the plain header. Do not put a background color on that cell; the dark-mode protection would cover the artwork.
+- Keep the middle of each drawing clear for the logo. Phones add space under the logo so the artwork stays below it.
 - The two chapter logos hosted on Brevo have different margins. Emails use matched copies from `assets/email-art/`, so both appear the same size. Other logo URLs are used as given.
 - Publish artwork before sending an email that uses it. Do not rename or delete files used by past issues; the `.png` scenes there are from the first version.
 
