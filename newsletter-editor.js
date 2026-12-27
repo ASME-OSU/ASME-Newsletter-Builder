@@ -135,6 +135,10 @@ function openGuideSection(name){
   var panel=document.getElementById("tab-"+name);panel.scrollIntoView({block:"start"});
   var target=name==='calendar'?document.getElementById('calendar-search'):panel.querySelector('input,button');if(target)target.focus();
 }
+function openGuideStep(step){
+  closeInfoDialog();switchStep(step);
+  if(compactWorkspace.matches){var button=document.querySelector(".step-btn.active");if(button)button.focus();}
+}
 function closeInfoDialog(){
   document.getElementById("info-modal").classList.remove("open");
   if(lastFocusedBeforeModal&&lastFocusedBeforeModal.focus)lastFocusedBeforeModal.focus();

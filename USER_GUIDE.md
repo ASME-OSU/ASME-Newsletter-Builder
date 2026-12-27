@@ -125,7 +125,7 @@ Calendar opens with search and event selection. **Select all** selects only the 
 
 On phones, the preview uses the available width without a device selector. Use the moon next to Edit/Preview to simulate email dark mode. Desktop keeps the device toggle and dark-mode control on the right.
 
-The Guide is now a larger illustrated walkthrough. Its shortcuts open Calendar, starter layouts or readiness directly.
+The Guide follows the editor’s four steps: Plan, Write, Review and Send. Each has a button that opens it, and short answers to common questions are below.
 
 The top toolbar has Undo and Redo for the last major change (such as imports, sorting, removing content or opening another issue). These are recovery controls for major actions; text fields keep their normal editing undo. Redo clears when you make a new edit. Revision History retains older saved versions.
 
@@ -151,7 +151,7 @@ Open **Plan → Calendar → Auto-fill issue**. Choose the start/send date; the 
 
 ### Auto-fill and export polish
 
-The scarlet **Auto-fill issue** button is in Calendar and the Guide's **Start your issue** step. It opens a review; nothing is applied until you choose **Fill issue**.
+The scarlet **Auto-fill issue** button is in Calendar and at the top of the Guide. It opens a review; nothing is applied until you choose **Fill issue**.
 
 Readiness flags a displayed weekday that disagrees with a known date/year, and display dates that disagree with the saved calendar date. Review the wording rather than relying on automatic correction. Ambiguous dates without a reliable year are not guessed.
 
