@@ -43,6 +43,7 @@
 #calendar-university-count { color: var(--ink-muted); }
 
 /* Phase 3 — step navigation */
+#editor .calendar-range > .field-row + .btn, #editor .calendar-range > .field-row + .btn + .btn { margin-top: 4px; }
 /* The four steps share one bar, so the current step reads as "you are here" and not as an action button. Setup sits beside it. */
 .step-nav { margin: 0 0 12px; }
 .step-nav ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; }
@@ -55,7 +56,7 @@
 .step-btn.active { background: var(--navigation-active); color: var(--navigation-active-ink); }
 .step-btn:focus-visible { outline: 3px solid var(--focus, #2563eb); outline-offset: 2px; }
 /* Sections inside the current step are quieter: plain text, with a soft fill on the one that is open. */
-#editor .tabs { gap: 2px; }
+#editor .tabs { gap: 3px; }
 #editor .tab-btn { border-color: transparent; background: transparent; color: var(--ink-muted); }
 #editor .tab-btn:hover { background: var(--surface-muted); color: var(--ink); }
 #editor .tab-btn.active { background: color-mix(in srgb, var(--navigation-line) 75%, transparent); color: var(--ink); }
@@ -78,7 +79,6 @@
   .step-num { display: none; }
   .step-status { min-width: 16px; padding: 0 4px; }
   .step-setup .step-btn { width: 40px; }
-  #editor .tabs { gap: 0; }
   #editor .tab-btn { padding-left: 5px; padding-right: 5px; }
   .section-row-head { flex-wrap: wrap; }
   .section-row-controls { margin-left: auto; }
@@ -113,6 +113,9 @@
   .topbar-right .toolbar-label, #info-btn .guide-label, #editor-theme-text { display: block; font: 600 10px/1 var(--font-ui); }
   #tools-menu > summary, #export-menu > summary, #editor-theme-btn, #info-btn { flex-direction: column; gap: 3px; min-height: 48px; height: auto; }
   #info-btn { font-style: normal; font-family: var(--font-ui); border-radius: 10px; }
+  /* Columns match the button widths, so nothing overlaps down to 320px. */
+  #topbar { grid-template-columns: minmax(44px, 1fr) 88px 44px 52px 52px; }
+  .draft-history-controls { gap: 4px; }
   #tools-menu > summary, #export-menu > summary { width: 52px; }
   #tools-menu > summary svg + .toolbar-label, #tools-menu > summary .toolbar-label { order: 2; }
 }
