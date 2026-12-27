@@ -43,13 +43,23 @@
 #calendar-university-count { color: var(--ink-muted); }
 
 /* Phase 3 — step navigation */
+/* The four steps share one bar, so the current step reads as "you are here" and not as an action button. Setup sits beside it. */
 .step-nav { margin: 0 0 12px; }
-.step-nav ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 6px; }
-.step-btn { position: relative; width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--ink-muted); font: 600 13px/1.2 var(--font-ui); cursor: pointer; }
-.step-btn:hover { border-color: var(--border-strong); color: var(--ink); }
-.step-btn.active { border-color: var(--navigation-active); background: var(--navigation-active); color: var(--navigation-active-ink); }
+.step-nav ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; }
+.step-nav li:not(.step-setup) { padding: 4px 2px; background: var(--surface-muted); }
+.step-nav li:first-child { padding-left: 4px; border-radius: 12px 0 0 12px; }
+.step-nav li:nth-child(4) { padding-right: 4px; border-radius: 0 12px 12px 0; }
+.step-nav .step-setup { margin-left: 8px; padding: 4px 0; }
+.step-btn { width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 8px; border: 0; border-radius: 9px; background: transparent; color: var(--ink-muted); font: 600 13px/1.2 var(--font-ui); cursor: pointer; }
+.step-btn:hover { background: color-mix(in srgb, var(--navigation-active) 10%, transparent); color: var(--ink); }
+.step-btn.active { background: var(--navigation-active); color: var(--navigation-active-ink); }
 .step-btn:focus-visible { outline: 3px solid var(--focus, #2563eb); outline-offset: 2px; }
-.step-num { width: 20px; height: 20px; flex: none; display: inline-grid; place-items: center; border-radius: 50%; background: var(--surface-muted); font-size: 11px; font-weight: 700; }
+/* Sections inside the current step are quieter: plain text, with a soft fill on the one that is open. */
+#editor .tabs { gap: 2px; }
+#editor .tab-btn { border-color: transparent; background: transparent; color: var(--ink-muted); }
+#editor .tab-btn:hover { background: var(--surface-muted); color: var(--ink); }
+#editor .tab-btn.active { background: color-mix(in srgb, var(--navigation-line) 75%, transparent); color: var(--ink); }
+.step-num { width: 20px; height: 20px; flex: none; display: inline-grid; place-items: center; border-radius: 50%; background: var(--surface); font-size: 11px; font-weight: 700; }
 .step-btn.active .step-num { background: var(--navigation-active-ink); color: var(--navigation-active); }
 .step-status { min-width: 18px; padding: 1px 5px; border-radius: 999px; font-size: 11px; font-weight: 700; line-height: 16px; text-align: center; }
 .step-status:empty { display: none; }
@@ -64,18 +74,16 @@
 /* Size the step bar to the sidebar, not the window: the sidebar can be dragged narrow on desktop. */
 #editor { container: editor / inline-size; }
 @container editor (max-width: 440px) {
-  .step-nav ol { gap: 4px; }
-  .step-btn { padding: 4px 2px; font-size: 12px; }
+  .step-btn { gap: 4px; padding: 4px 2px; font-size: 12px; }
   .step-num { display: none; }
-  .step-status { position: absolute; top: -7px; right: -5px; }
+  .step-status { min-width: 16px; padding: 0 4px; }
   .step-setup .step-btn { width: 40px; }
-  #editor .tab-btn { padding-left: 10px; padding-right: 10px; }
+  #editor .tabs { gap: 0; }
+  #editor .tab-btn { padding-left: 5px; padding-right: 5px; }
   .section-row-head { flex-wrap: wrap; }
   .section-row-controls { margin-left: auto; }
 }
-@media (max-width: 420px) {
-  .step-btn { flex-direction: column; gap: 2px; }
-}
+@container editor (max-width: 325px) { .step-btn { flex-direction: column; gap: 2px; } }
 
 /* Event cards: style controls tucked away */
 .event-style { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 8px; }
