@@ -76,6 +76,32 @@ test('the theme picker saves with the draft, suggests by date and resets for new
  }finally{w.close();}
 });
 
+test('themes cover the school year without gaps',async()=>{
+ const {w}=await setup();try{
+  const runs=[];for(let t=Date.UTC(2100,0,1);t<Date.UTC(2101,0,1);t+=864e5){const day=new Date(t).toISOString().slice(0,10),id=w.NewsletterThemes.suggest(day);if(!runs.length||runs.at(-1)[1]!==id)runs.push([day.slice(5),id]);}
+  assert.deepEqual(runs,[['01-01','winter'],['02-15','eweek'],['03-01','spring'],['04-18','finals'],['05-06',''],['08-10','welcome'],['09-21','fall'],['10-15','halloween'],['11-01','fall'],['11-29','finals'],['12-15','winter']]);
+ }finally{w.close();}
+});
+
+test('the seasonal prompt offers a theme, waits for an answer and remembers it for one issue',async()=>{
+ const {w,d}=await setup();try{
+  const box=d.getElementById('season-prompt'),theme=()=>w.collectState().fields['s-email-theme'],press=text=>[...box.querySelectorAll('button')].find(b=>b.textContent===text).click();
+  let today='2099-12-26';w.NewsletterWorkflows.chapterToday=()=>today;
+  const send=date=>{d.getElementById('s-send-date').value=date;w.render();};
+  w.render();assert.equal(d.getElementById('starter-notice').hidden,false);assert.equal(box.hidden,true,'waits while the sample issue asks for Auto-fill');
+  const own=w.collectState();Object.assign(own,{showFeatured:false,showAnnounce:false,events:[{id:1,title:'CAD night',date:'JAN 20',dateISO:'2100-01-20',time:'6:00 PM',location:'Scott Lab',description:'Learn CAD.',eventType:'workshop'}]});w.applyState(own);
+  assert.equal(box.hidden,false);assert.match(box.textContent,/Winter artwork fits this time of year\./);assert.equal(theme(),'','nothing changes by itself');assert.match(d.getElementById('season-prompt-art').src,/winter-light-end/);
+  send('2100-02-20');assert.match(box.textContent,/Engineers Week artwork fits an issue going out February 20\./);
+  send('2099-10-20');assert.match(box.textContent,/Winter artwork fits this time of year/,'a past send date uses today');
+  press('Use Winter');assert.equal(theme(),'winter');assert.equal(box.hidden,true);assert.match(w.generateHTML(),/winter-light-top/);
+  w.undoDraftChange();assert.equal(theme(),'');assert.equal(box.hidden,false);
+  press('Not this time');assert.equal(box.hidden,true);assert.equal(theme(),'');w.render();assert.equal(box.hidden,true);assert.equal(w.localStorage.getItem('asme_nl_season_skip'),'winter|2099-10-20');
+  send('2100-01-10');assert.equal(box.hidden,false,'the next issue asks again');
+  w.setEmailTheme('spring');assert.equal(box.hidden,true,'a chosen theme is respected');w.setEmailTheme('');assert.equal(box.hidden,true,'choosing Standard is an answer too');
+  today='2099-07-01';send('');assert.equal(box.hidden,true,'summer has no theme');
+ }finally{w.close();}
+});
+
 test('drafts created from the semester plan start with the standard theme',async()=>{
  const {w,d}=await planned();try{
   w.setEmailTheme('halloween');act(d,'create-all');

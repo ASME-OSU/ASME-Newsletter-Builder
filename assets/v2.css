@@ -14,6 +14,13 @@
 .starter-notice[hidden] { display: none; }
 .starter-notice .btn { justify-self: start; }
 
+/* Seasonal theme suggestion */
+.season-prompt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 16px; }
+.season-prompt[hidden] { display: none; }
+.season-prompt img { width: 68px; height: 48px; flex: none; object-fit: cover; border: 1px solid var(--border); border-radius: 8px; }
+#season-prompt-text { flex: 1 1 170px; color: var(--ink); }
+.season-prompt-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+
 /* Announcement confirmation */
 .announce-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; padding: 10px 12px; border: 1px solid var(--warning-line); border-radius: 8px; background: var(--warning-bg); }
 .announce-confirm[hidden] { display: none; }
