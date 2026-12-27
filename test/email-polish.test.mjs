@@ -56,7 +56,7 @@ test('email and preview use sharp hosted PNGs for matching quick links and the r
  const w=await setup();try{
   const doc=new JSDOM(w.generateHTML()).window.document;
   const images=Array.from(doc.querySelectorAll('img[src*="/email-icons/"]'));
-  assert.deepEqual(images.map(img=>new URL(img.src).pathname.split('/').pop()),['members.png','calendar.png','partnership.png','instagram.png','linkedin.png','groupme.png']);
+  assert.deepEqual(images.map(img=>new URL(img.src).pathname.split('/').pop()),['members.png','calendar.png','partnership.png','footer-instagram.png','footer-linkedin.png','footer-groupme.png']);
   for(const img of images){
    assert.ok(img.src.startsWith('https://asme-osu.github.io/ASME-Newsletter-Builder/'));
    assert.equal(img.alt,'');assert.equal(img.getAttribute('height'),img.getAttribute('width'));
@@ -86,17 +86,18 @@ test('shared action cards and footer preserve configured content and match previ
   assert.equal(cards[0].getAttribute('bgcolor'),'#ffffff');assert.equal(cards[0].querySelector('.email-button td').getAttribute('bgcolor'),'#ba0c2f');
   assert.equal(cards[1].querySelector('.email-button td').getAttribute('bgcolor'),'#ffffff');
   assert.equal(cards[0].querySelector('a').getAttribute('href'),state.fields['ql1-url']);assert.match(cards[0].textContent,/Skills & friendships/);
-  assert.equal(exported.querySelectorAll('.footer-col').length,2);assert.equal(exported.querySelector('.footer-main').getAttribute('bgcolor'),'#25282d');
+  assert.equal(exported.querySelectorAll('.footer-col').length,2);assert.equal(exported.querySelector('.footer-main').getAttribute('bgcolor'),'#07111f');
   assert.equal(exported.querySelector('.footer-subscription').contains(exported.querySelector('a[href="{{ unsubscribe }}"]')),true);
   for(const key of ['s-ig-url','s-li-url','s-gm-url','s-website'])assert.ok(Array.from(exported.querySelectorAll('.newsletter-footer a')).some(a=>a.getAttribute('href')===state.fields[key]));
+  assert.deepEqual(Array.from(exported.querySelectorAll('.footer-social-link'),a=>[a.textContent,a.style.color]),['Instagram','LinkedIn','GroupMe'].map(name=>[name,'rgb(200, 216, 239)']));
   assert.match(exported.querySelector('.pv-footer-addr').textContent,/Custom address/);
   const addressLink=exported.querySelector('.pv-footer-addr a');
-  assert.equal(addressLink.style.color,'rgb(201, 205, 211)');
+  assert.equal(addressLink.style.color,'rgb(200, 216, 239)');
   assert.equal(new URL(addressLink.href).searchParams.get('query'),state.fields['footer-addr']);
   assert.equal(JSON.stringify(w.collectState()),before,'rendering does not modify content or calendar state');
   for(const theme of Object.keys(w.THEMES)){
    const themed={...state,activeTheme:theme};const doc=new JSDOM(w.renderEmailHTML(themed)).window.document;
-   assert.equal(doc.querySelector('.action-card').getAttribute('bgcolor'),'#ffffff');assert.equal(doc.querySelector('.footer-main').getAttribute('bgcolor'),'#25282d');
+   assert.equal(doc.querySelector('.action-card').getAttribute('bgcolor'),'#ffffff');assert.equal(doc.querySelector('.footer-main').getAttribute('bgcolor'),'#07111f');
   }
   state.showLinks=false;state.fields['s-gm-url']='javascript:bad';state.fields['footer-addr']='<img src=x onerror=bad>\nSafe address';
   const hidden=new JSDOM(w.renderEmailHTML(state)).window.document;assert.equal(hidden.querySelector('.newsletter-actions'),null);assert.equal(hidden.querySelector('.pv-footer-addr img'),null);assert.equal(hidden.querySelector('a[href^="javascript:"]'),null);
@@ -111,7 +112,7 @@ test('Outlook fallbacks preserve brand surfaces without separating adaptive text
     const style=node.getAttribute('style'),bg=style.match(/(?:^|;)background-color:(#[0-9a-f]{6})(?=;|$)/i);
     if(bg&&['BODY','TABLE','TD'].includes(node.tagName))assert.equal(node.getAttribute('bgcolor'),bg[1]);
    }
-   assert.match(doc.querySelector('.footer-main').style.boxShadow,/#25282d|rgb\(37, 40, 45\)/);
+   assert.match(doc.querySelector('.footer-main').style.boxShadow,/#07111f|rgb\(7, 17, 31\)/);
    assert.ok(doc.querySelector('.email-logo-surface').style.boxShadow);
    assert.equal(doc.querySelector('.action-card').style.boxShadow,'');
    assert.equal(doc.querySelector('.footer-subscription').style.boxShadow,'');
