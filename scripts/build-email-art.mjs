@@ -21,8 +21,10 @@ const all=(list,f)=>list.map(v=>f(...v)).join('');
 const along=([x0,y0,x1,y1,x2,y2,x3,y3],t)=>{const u=1-t,dx=3*u*u*(x1-x0)+6*u*t*(x2-x1)+3*t*t*(x3-x2),dy=3*u*u*(y1-y0)+6*u*t*(y2-y1)+3*t*t*(y3-y2);return{x:u*u*u*x0+3*u*u*t*x1+3*u*t*t*x2+t*t*t*x3,y:u*u*u*y0+3*u*u*t*y1+3*u*t*t*y2+t*t*t*y3,a:Math.atan2(dx,-dy)*57.2958};};
 function branch(c,w0,w1,ink,o=1){const L=[],Q=[];for(let i=0;i<=20;i++){const p=along(c,i/20),w=(w0+(w1-w0)*i/20)/2,a=p.a/57.2958;L.push([p.x-Math.cos(a)*w,p.y-Math.sin(a)*w]);Q.unshift([p.x+Math.cos(a)*w,p.y+Math.sin(a)*w]);}return P('M'+L.concat(Q).map(p=>p.map(n).join(' ')).join('L')+'Z',ink,o);}
 
+// Ohio State scarlet on white and on navy. Main red pieces use it nearly solid, so they match the bar and buttons.
+const SCARLET=['#ba0c2f','#d8304c'];
 /* Buckeye leaf: five see-through leaflets, darker where they overlap, each with one pale rib. */
-const leaflet=(l,w,c)=>P(`M0 0C${n(-w*.35)} ${n(-l*.25)} ${n(-w*1.15)} ${n(-l*.48)} ${-w} ${n(-l*.68)}C${n(-w*.8)} ${n(-l*.85)} ${n(-w*.2)} ${n(-l*.91)} 0 ${-l}C${n(w*.2)} ${n(-l*.91)} ${n(w*.8)} ${n(-l*.85)} ${w} ${n(-l*.68)}C${n(w*1.15)} ${n(-l*.48)} ${n(w*.35)} ${n(-l*.25)} 0 0Z`,c,.82)+S(`M0 ${n(-l*.08)}V${n(-l*.86)}`,'#fff',.6,.45);
+const leaflet=(l,w,c)=>P(`M0 0C${n(-w*.35)} ${n(-l*.25)} ${n(-w*1.15)} ${n(-l*.48)} ${-w} ${n(-l*.68)}C${n(-w*.8)} ${n(-l*.85)} ${n(-w*.2)} ${n(-l*.91)} 0 ${-l}C${n(w*.2)} ${n(-l*.91)} ${n(w*.8)} ${n(-l*.85)} ${w} ${n(-l*.68)}C${n(w*1.15)} ${n(-l*.48)} ${n(w*.35)} ${n(-l*.25)} 0 0Z`,c,SCARLET.includes(c)?.95:.82)+S(`M0 ${n(-l*.08)}V${n(-l*.86)}`,'#fff',.6,.45);
 const leaf=(x,y,s,a,c,o=1)=>at(x,y,s,a,S('M0 0Q2 11 -3 22',c,1.2)+all([[-112,21,6],[112,21,6],[-57,29,7.6],[57,29,7.6],[0,34,8.6]],(t,l,w)=>at(0,0,1,t,leaflet(l,w,c))),o);
 /* Pine: soft needles along a stem, shorter toward the tip. */
 function pine(c,len,ink,o=1){let d='';for(let i=1;i<=24;i++){const t=i/24,p=along(c,t),l=len*(1-.5*t)*(1+.16*Math.sin(i*2.7));for(const q of [-1,1]){const a=(p.a+q*(40-14*t+7*Math.sin(i*1.9+q)))/57.2958;d+=`M${n(p.x)} ${n(p.y)}Q${n(p.x+Math.sin(a)*l*.5+q*l*.1)} ${n(p.y-Math.cos(a)*l*.5)} ${n(p.x+Math.sin(a)*l)} ${n(p.y-Math.cos(a)*l)}`;}}return `<g opacity="${o}">${S(d,ink,1.25)+branch(c,2,.8,ink)}</g>`;}
@@ -75,10 +77,10 @@ const TOP={
   spring:k=>leaf(300,92,1.1,170,k.pale)+leaf(214,62,.9,186,k.pale)+branch([326,86,280,72,230,70,146,48],4.4,1,k.ink)+branch([214,65,200,52,192,44,186,30],1.8,.7,k.ink)+leaf(186,32,.72,-14,k.leaf)+leaf(148,50,.7,262,k.leaf)+leaf(312,82,1,150,k.leaf)+cardinal(256,45,.9,k),
   // Three gears that really mesh, over faint graph paper.
   eweek(k){const m=5.4,[bx,by]=beside(316,0,24,13,m,163),[cx,cy]=beside(316,0,24,11,m,96);
-    return graph(k)+gear(316,0,24,m,163,k.a,.62,6)+gear(bx,by,13,m,163+180+180/13,k.b,.62,0)+gear(cx,cy,11,m,96+180+180/11+((96-163)%15)*-24/11,k.c,.85,0);},
+    return graph(k)+gear(316,0,24,m,163,k.a,.9,6)+gear(bx,by,13,m,163+180+180/13,k.b,.62,0)+gear(cx,cy,11,m,96+180+180/11+((96-163)%15)*-24/11,k.c,.85,0);},
   // Drafting tools: a set square and a protractor over faint graph paper.
   finals(k){
-    return graph(k)+`<path fill-rule="evenodd" fill="${k.a}" opacity=".6" d="M322 -4H170L322 88ZM302 8H222L302 57Z"/><path fill-rule="evenodd" fill="${k.b}" opacity=".5" d="M196 -2A62 62 0 0 0 320 -2ZM218 -2A40 40 0 0 0 298 -2Z"/>`+S(Array.from({length:17},(_,i)=>{const a=(i+1)*10/57.2958,l=i%3===2?8:5;return `M${n(258+Math.cos(a)*60)} ${n(-2+Math.sin(a)*60)}L${n(258+Math.cos(a)*(60-l))} ${n(-2+Math.sin(a)*(60-l))}`;}).join(''),'#fff',.8,.8);}
+    return graph(k)+`<path fill-rule="evenodd" fill="${k.a}" opacity=".88" d="M322 -4H170L322 88ZM302 8H222L302 57Z"/><path fill-rule="evenodd" fill="${k.b}" opacity=".5" d="M196 -2A62 62 0 0 0 320 -2ZM218 -2A40 40 0 0 0 298 -2Z"/>`+S(Array.from({length:17},(_,i)=>{const a=(i+1)*10/57.2958,l=i%3===2?8:5;return `M${n(258+Math.cos(a)*60)} ${n(-2+Math.sin(a)*60)}L${n(258+Math.cos(a)*(60-l))} ${n(-2+Math.sin(a)*(60-l))}`;}).join(''),'#fff',.8,.8);}
 };
 const BOTTOM={
   // The Oval: shade trees, crossing brick paths and a lamp post.
@@ -98,18 +100,18 @@ const END={
   halloween:k=>pumpkin(120,48,.72,k.a,k.stem)+pumpkin(143,48,.42,k.b,k.stem)+pumpkin(100,48,.36,k.pale,k.stem)+at(92,16,.42,-12,P(BAT,k.ink,.8))+at(150,12,.32,14,P(BAT,k.ink,.65)),
   fall:k=>leaf(108,40,.68,-56,k.c)+leaf(132,40,.68,56,k.b)+leaf(120,38,.9,0,k.a)+nut(136,45,.5,16,k),
   winter:k=>tree(102,49,.3,{...k,a:k.b,b:k.a})+tree(120,50,.42,k)+tree(138,49,.26,{...k,a:k.b,b:k.a})+flake(88,18,3.4,k.flake,.9)+flake(148,14,3.6,k.flake,.9),
-  eweek(k){const m=3,[x,y]=beside(110,31,12,8,m,-22);return gear(110,31,12,m,-22,k.a,.8,0)+gear(x,y,8,m,-22+180+22.5,k.b,.9,0);},
+  eweek(k){const m=3,[x,y]=beside(110,31,12,8,m,-22);return gear(110,31,12,m,-22,k.a,.95,0)+gear(x,y,8,m,-22+180+22.5,k.b,.9,0);},
   spring:k=>branch([92,46,110,40,128,46,152,38],2.2,.7,k.ink)+leaf(94,46,.42,-70,k.leaf)+leaf(150,38,.42,60,k.leaf)+cardinal(119,28,.56,k),
   finals:k=>book(94,40,52,9,k.b,k.page)+book(98,31.5,44,8.5,k.a,k.page)+at(124,27.5,.8,-4,`<rect x="-24" y="-2.5" width="44" height="5" fill="${k.gold}"/><path d="M-24 -2.5L-33 0L-24 2.5Z" fill="${k.page}"/><path d="M-30 -.9L-33 0L-30 .9Z" fill="${k.b}"/>`)
 };
 const PALETTE={
   welcome:{light:{pale:'#dbe5d5',leaf:'#86a578',leafSoft:'#a6bf98',leafPale:'#c3d4b8',leafDeep:'#6f9063',ink:'#8a7a70',lawn:'#dce7d3',brick:'#d6a996',red:'#ba0c2f',glow:'#f3e3bd',nut:'#8a5038',nutDeep:'#5f3222',eye:'#e6cfa6'},navy:{pale:'#2a5673',leaf:'#6f9c86',leafSoft:'#8cb49b',leafPale:'#a9c9b0',leafDeep:'#577f6d',ink:'#8c8a94',lawn:'#2f6270',brick:'#a98078',red:'#d8304c',glow:'#f0dba8',nut:'#9c5f44',nutDeep:'#6b3b2a',eye:'#e6cfa6'}},
-  eweek:{light:{grid:'#d9dee2',a:'#c4465a',b:'#8b98a3',c:'#c3cad0',pale:'#e6eaed',page:'#f7f4ee',hole:'#ffffff'},navy:{grid:'#2a5180',a:'#cb4c61',b:'#6f8bab',c:'#a3b5ca',pale:'#214a79',page:'#e6e1d6',hole:'#0f3460'}},
-  halloween:{light:{crater:'#e6d3ac',owl:'#5d555c',moon:'#f6ead2',ink:'#7a7177',pale:'#dcdcd8',a:'#d98a5b',b:'#b9525a',stem:'#8b8d70'},navy:{crater:'#bfb191',owl:'#1b2f4c',moon:'#d9cfb8',ink:'#5a7396',pale:'#4a6b92',a:'#c9814f',b:'#b5505c',stem:'#8f9679'}},
-  fall:{light:{nut:'#8a5038',nutDeep:'#5f3222',eye:'#e6cfa6',pale:'#e3e5e6',a:'#b8324a',b:'#d98f8f',c:'#dcb274',ink:'#a08a80'},navy:{nut:'#9c5f44',nutDeep:'#6b3b2a',eye:'#e6cfa6',pale:'#2b5180',a:'#c8465c',b:'#cf8a92',c:'#cfa767',ink:'#7f8ba0'}},
+  eweek:{light:{grid:'#d9dee2',a:'#ba0c2f',b:'#8b98a3',c:'#c3cad0',pale:'#e6eaed',page:'#f7f4ee',hole:'#ffffff'},navy:{grid:'#2a5180',a:'#d8304c',b:'#6f8bab',c:'#a3b5ca',pale:'#214a79',page:'#e6e1d6',hole:'#0f3460'}},
+  halloween:{light:{crater:'#e6d3ac',owl:'#5d555c',moon:'#f6ead2',ink:'#7a7177',pale:'#dcdcd8',a:'#d98a5b',b:'#ba0c2f',stem:'#8b8d70'},navy:{crater:'#bfb191',owl:'#1b2f4c',moon:'#d9cfb8',ink:'#5a7396',pale:'#4a6b92',a:'#c9814f',b:'#d8304c',stem:'#8f9679'}},
+  fall:{light:{nut:'#8a5038',nutDeep:'#5f3222',eye:'#e6cfa6',pale:'#e3e5e6',a:'#ba0c2f',b:'#d98f8f',c:'#dcb274',ink:'#a08a80'},navy:{nut:'#9c5f44',nutDeep:'#6b3b2a',eye:'#e6cfa6',pale:'#2b5180',a:'#d8304c',b:'#cf8a92',c:'#cfa767',ink:'#7f8ba0'}},
   winter:{light:{pale:'#dfe7e4',a:'#7f9d92',b:'#9fb7ad',berry:'#ba0c2f',trunk:'#9a857b',snow:'#f3f6f7',body:'#e6ecf0',shade:'#cfd9e0',hat:'#57606a',nose:'#d98a5b',flake:'#c3d0d8'},navy:{pale:'#2a5180',a:'#5b8590',b:'#7fa3a5',berry:'#d8304c',trunk:'#8d7f86',snow:'#dbe6ee',body:'#e2eaf1',shade:'#b4c5d6',hat:'#0a2443',nose:'#d98a5b',flake:'#8fabc6'}},
   spring:{light:{pale:'#d5dfcd',leaf:'#97b08a',stem:'#8aa37d',petal:'#f8f4f1',rib:'#d9d3cf',gold:'#dcb067',red:'#ba1c3a',blush:'#d9707f',deep:'#8c0f2a',dark:'#4a3a40',beak:'#dc8a4e',ink:'#9c8a80'},navy:{pale:'#33607d',leaf:'#7a9f8a',stem:'#6d917d',petal:'#eef0f2',rib:'#c3ccd6',gold:'#d9b160',red:'#cf3350',blush:'#dd7d8c',deep:'#96182f',dark:'#1a2233',beak:'#dc8a4e',ink:'#8d8a95'}},
-  finals:{light:{grid:'#d9dee2',a:'#c4465a',b:'#8b98a3',c:'#c3cad0',page:'#f3eee4',gold:'#dcb067'},navy:{grid:'#2a5180',a:'#c4465a',b:'#6f8bab',c:'#9db0c6',page:'#e6e1d6',gold:'#d3a75e'}}
+  finals:{light:{grid:'#d9dee2',a:'#ba0c2f',b:'#8b98a3',c:'#c3cad0',page:'#f3eee4',gold:'#dcb067'},navy:{grid:'#2a5180',a:'#d8304c',b:'#6f8bab',c:'#9db0c6',page:'#e6e1d6',gold:'#d3a75e'}}
 };
 export const PIECES={top:TOP,bottom:BOTTOM,end:END};
 export function artSVG(theme,look,piece){
