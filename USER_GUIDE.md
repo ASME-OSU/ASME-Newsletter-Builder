@@ -161,17 +161,17 @@ In **Setup → Organization**, optionally enable **Include Brevo's “View in br
 
 Browser previews and markup checks do not replace sending a test from Brevo to Gmail, Apple Mail, and desktop Outlook.
 
-Quick-link cards include matching icons, and the footer GroupMe button includes the actual GroupMe mark. The export uses sharp PNG copies hosted with the builder; button labels remain visible if a mail client blocks images.
+Quick-link cards include matching icons, and the footer links use the real Instagram, LinkedIn and GroupMe marks. The export uses sharp PNG copies hosted with the builder; labels remain visible if a mail client blocks images.
 
 ### Shared newsletter design
 
 All layouts now use the same white action cards with scarlet icons and a scarlet first action, followed by white outlined secondary actions. Card titles, supporting text, button labels and destinations remain editable in **Write → Quick links**. Turning Quick links off still hides the entire row.
 
-The shared charcoal footer separates the editable chapter information from social and website links on desktop, then stacks them on phones. Social buttons retain their recognizable logos and colors. Subscription copy and the existing unsubscribe placeholder appear in a separate white strip. These components are applied whenever an existing draft, saved issue, or built-in template is rendered, and the preview shows the exported HTML itself. Other newsletter theme colors remain selectable.
+The shared navy footer matches the chapter website and separates the editable chapter information from social and website links on desktop, then stacks them on phones. Social links use simple icons with labels, in the website's pale blue. Subscription copy and the existing unsubscribe placeholder appear in a separate white strip. These components are applied whenever an existing draft, saved issue, or built-in template is rendered, and the preview shows the exported HTML itself. Other newsletter theme colors remain selectable.
 
-Outlook compatibility: the light layout uses white reading surfaces and outlined secondary buttons so switching back from dark mode restores readable contrast. Explicit background fallbacks preserve the charcoal footer, colored buttons, and logo backplate while other text and surfaces adapt together. A delivered Brevo test was checked in Outlook for Mac in dark mode and after selecting View in Light Mode. Gmail, Apple Mail, and Windows Outlook still require their own delivered-message checks.
+Outlook compatibility: the light layout uses white reading surfaces and outlined secondary buttons so switching back from dark mode restores readable contrast. Explicit background fallbacks preserve the navy footer, colored buttons, and logo backplate while other text and surfaces adapt together. A delivered Brevo test was checked in Outlook for Mac in dark mode and after selecting View in Light Mode. Gmail, Apple Mail, and Windows Outlook still require their own delivered-message checks.
 
-The preview control labeled Dark mode follows the observed Outlook for Mac treatment: white logo backplate, charcoal footer, dark reading surfaces, and outlined secondary actions. It is an approximation rather than a guarantee for Windows Outlook, Outlook web, or Gmail mobile. Send a real test for those clients. The full-preview close control shares the device controls’ top alignment, including while scrolling.
+The preview control labeled Dark mode follows the observed Outlook for Mac treatment: white logo backplate, navy footer, dark reading surfaces, and outlined secondary actions. It is an approximation rather than a guarantee for Windows Outlook, Outlook web, or Gmail mobile. Send a real test for those clients. The full-preview close control shares the device controls’ top alignment, including while scrolling.
 
 The mailing address is an explicitly styled Google Maps link so Gmail does not insert low-contrast blue address links into the dark footer. The address text remains editable.
 

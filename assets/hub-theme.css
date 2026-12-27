@@ -551,7 +551,7 @@ body { font: 14px/1.5 var(--font-ui); }
   #preview-inner .action-card { height:auto!important; }
   #preview-inner .footer-col { display:block!important;width:100%!important;box-sizing:border-box!important; }
   #preview-inner .footer-org { padding:0 0 24px!important; }
-  #preview-inner .footer-social { padding:24px 0 0!important;border-left:0!important;border-top:1px solid #464a51!important; }
+  #preview-inner .footer-social { padding:24px 0 0!important;border-left:0!important;border-top:1px solid #26364f!important; }
   #preview-inner .footer-main { padding:26px 22px!important; }
   #preview-inner .footer-subscription { padding:16px 22px!important; }
 }
