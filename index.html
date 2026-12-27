@@ -6,9 +6,9 @@
   <link rel="icon" type="image/png" href="assets/newsletter-builder-badge.png">
   <title>ASME OSU — Newsletter Builder</title>
   <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=4.26.0">
-  <link rel="stylesheet" href="assets/hub-theme.css?v=4.26.0">
-  <link rel="stylesheet" href="assets/v2.css?v=4.26.0">
+  <link rel="stylesheet" href="styles.css?v=4.27.0">
+  <link rel="stylesheet" href="assets/hub-theme.css?v=4.27.0">
+  <link rel="stylesheet" href="assets/v2.css?v=4.27.0">
 
 </head>
 <body>
@@ -112,6 +112,7 @@
       </details>
       <div id="starter-notice" class="starter-notice" role="status" hidden><strong id="starter-notice-title">Sample text is still in this issue.</strong> <span id="starter-notice-text">Auto-fill from the calendar to start your own, then review each section.</span> <button type="button" class="btn btn-blue btn-sm" id="starter-notice-action" onclick="starterNoticeAction()">Auto-fill issue</button></div>
       <div id="plan-context" class="info-note plan-context" hidden><span id="plan-context-text"></span> <button type="button" class="btn btn-text btn-sm" onclick="openSemesterPlan()">Back to plan</button></div>
+      <div id="season-prompt" class="info-note season-prompt" role="group" aria-label="Seasonal theme suggestion" hidden><img id="season-prompt-art" alt="" width="68" height="48"><span id="season-prompt-text" role="status"></span><span class="season-prompt-actions"><button type="button" class="btn btn-blue btn-sm" id="season-prompt-use" onclick="answerSeasonPrompt(true)">Use theme</button><button type="button" class="btn btn-text btn-sm" onclick="answerSeasonPrompt(false)">Not this time</button></span></div>
       <div id="edit-feedback" class="info-note" hidden><span id="edit-feedback-text" role="status"></span></div>
       <div id="tab-events" class="tab-panel active" role="tabpanel">
         <div class="event-list-toolbar">
@@ -247,7 +248,7 @@
           <div class="section-divider"></div>
           <div class="field"><span class="field-title">Theme</span>
             <div class="email-theme-row" id="email-theme-row" role="group" aria-label="Newsletter theme"></div>
-            <div class="theme-mode-note">Adds seasonal artwork behind the logo and above the footer, for this issue only. New issues start with Standard.</div>
+            <div class="theme-mode-note">Adds seasonal artwork behind the logo and above the footer, for this issue only. New issues start with Standard, and the builder suggests a theme when one fits the season.</div>
           </div>
           <div class="section-divider"></div>
           <div class="field"><label for="email-width">Email width</label><select id="email-width" onchange="render()"><option value="600">Standard</option><option value="680" selected>Balanced</option><option value="760">Wide</option></select><div class="theme-mode-note">Sets the maximum email width. Phones still fit to the screen.</div></div>
@@ -371,40 +372,44 @@
     </div>
   </div>
 </div>
-<script src="newsletter-core.js?v=4.26.0"></script>
-<script src="newsletter-starters.js?v=4.26.0"></script>
-<script src="newsletter-workflows.js?v=4.26.0"></script>
-<script src="newsletter-readiness.js?v=4.26.0"></script>
-<script src="newsletter-links.js?v=4.26.0"></script>
-<script src="newsletter-library.js?v=4.26.0"></script>
-<script src="newsletter-planner.js?v=4.26.0"></script>
-<script src="newsletter-calendar.js?v=4.26.0"></script>
-<script src="newsletter-themes.js?v=4.26.0"></script>
-<script src="newsletter-email.js?v=4.26.0"></script>
-<script src="newsletter-storage.js?v=4.26.0"></script>
-<script src="newsletter-layout.js?v=4.26.0"></script>
-<script src="newsletter-editor.js?v=4.26.0"></script>
-<script src="newsletter-semester.js?v=4.26.0"></script>
+<script src="newsletter-core.js?v=4.27.0"></script>
+<script src="newsletter-starters.js?v=4.27.0"></script>
+<script src="newsletter-workflows.js?v=4.27.0"></script>
+<script src="newsletter-readiness.js?v=4.27.0"></script>
+<script src="newsletter-links.js?v=4.27.0"></script>
+<script src="newsletter-library.js?v=4.27.0"></script>
+<script src="newsletter-planner.js?v=4.27.0"></script>
+<script src="newsletter-calendar.js?v=4.27.0"></script>
+<script src="newsletter-themes.js?v=4.27.0"></script>
+<script src="newsletter-email.js?v=4.27.0"></script>
+<script src="newsletter-storage.js?v=4.27.0"></script>
+<script src="newsletter-layout.js?v=4.27.0"></script>
+<script src="newsletter-editor.js?v=4.27.0"></script>
+<script src="newsletter-semester.js?v=4.27.0"></script>
 
 <!-- INSTRUCTIONS MODAL -->
 <div class="modal-overlay" id="info-modal" role="dialog" aria-modal="true" aria-labelledby="info-title" aria-describedby="info-subtitle">
   <div class="modal" tabindex="-1">
     <div class="info-heading"><h2 id="info-title" tabindex="-1"><svg class="guide-book-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C9 3 5 3 2 4v15c4-1 7 0 10 2m0-15c3-3 7-3 10-2v15c-4-1-7 0-10 2V6z"/></svg><span>How to Use the Builder</span></h2><button type="button" class="info-dismiss" onclick="closeInfoDialog()">Close</button></div>
-    <p class="modal-sub" id="info-subtitle">A new-officer guide to building, checking, and sending an ASME newsletter.</p>
-    <figure class="guide-overview"><img src="assets/guide-workflow.svg?v=4.26.0" alt="Choose calendar events, build your issue, then review and copy it to Brevo." width="960" height="210"></figure>
-    <ol class="info-steps">
-<li><span class="guide-step-icon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4zM4 9h16M9 9v11"/></svg></span><div><h3>Start your issue</h3><p>Use <strong>Calendar → Auto-fill issue</strong>. It picks two weeks of ASME events (Ohio State dates stay unticked), a featured event, and suggests a subject and inbox preview. Review, then choose <strong>Fill issue</strong>. <strong>Tools → New issue…</strong> continues from this issue or starts blank. <strong>Semester plan</strong> sets up every issue at once.</p></div></li>
-<li><span class="guide-step-icon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 11h18m-12 5 2 2 4-4"/></svg></span><div><h3>Choose your events</h3><p>Search <strong>Calendar</strong>, tick the events for this issue, then choose <strong>Import selected</strong>. <strong>Select all</strong> selects the events shown, excluding ones already imported. Date filters are under <strong>More filters &amp; tools</strong>.</p></div></li>
-<li><span class="guide-step-icon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H5v18h14V8zM14 3v6h5M8 13h8M8 17h5"/></svg></span><div><h3>Make it your own</h3><p>Replace any sample text, edit event copy, and use <strong>Actions → Use as featured</strong> to change the highlight. Confirm the board message is still current, or switch it off. Add alt text to images.</p></div></li>
-<li><span class="guide-step-icon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></svg></span><div><h3>Write for the inbox</h3><p>Subject, inbox preview and issue dates are in <strong>Plan → Subject &amp; dates</strong>. Appearance, the mailing address and organization defaults are under <strong>Setup</strong>.</p></div></li>
-<li><span class="guide-step-icon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m7 12 3 3 7-7"/></svg></span><div><h3>Review before sending</h3><p>Open <strong>Review</strong>. Items under <strong>Must fix before sending</strong> (sample text, past dates, practice events, missing subject) need fixing; the rest are suggestions. Use <strong>Fix</strong> to jump to a field. The size check warns before Gmail would clip the email. Check links, then use the preview controls. The preview is the exact email HTML. On phones the email fills the screen; the moon toggles dark simulation.</p></div></li>
-<li><span class="guide-step-icon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m3 4 19 8-19 8 4-8-4-8zm4 8h15"/></svg></span><div><h3>Copy, test, then send</h3><p>Open <strong>Send</strong> and copy the subject, inbox preview and HTML in order. In Brevo, start a campaign and choose <strong>Design → Code your own</strong>. Send yourself a test before sending to members.</p></div></li>
+    <p class="modal-sub" id="info-subtitle">Work through the four steps at the top of the editor. Nothing is sent from here.</p>
+    <div class="guide-shortcuts" role="group" aria-label="Guide shortcuts"><button type="button" class="btn btn-blue" onclick="closeInfoDialog();openPrepareIssue()">Auto-fill issue</button><button type="button" class="btn btn-ghost" onclick="openGuideSection('calendar')">Browse Calendar</button><button type="button" class="btn btn-ghost" onclick="openGuideSection('templates')">Choose a layout</button></div>
+    <ol class="guide-steps">
+      <li class="guide-card"><h3><span class="guide-num" aria-hidden="true">1</span>Plan</h3><p>Choose the events and dates</p><ul><li>Choose <strong>Auto-fill issue</strong> for a quick start. It suggests events, a featured event and a subject for you to review.</li><li>Or pick events yourself: tick them in <strong>Calendar</strong>, then choose <strong>Import selected</strong>.</li><li>Check the subject, inbox preview and dates under <strong>Subject &amp; dates</strong>.</li></ul><button type="button" class="btn btn-ghost btn-sm" onclick="openGuideStep('plan')">Go to Plan</button></li>
+      <li class="guide-card"><h3><span class="guide-num" aria-hidden="true">2</span>Write</h3><p>Make it your own</p><ul><li>Replace any sample text and edit the event details.</li><li>To highlight an event, open it and choose <strong>Actions → Use as featured</strong>.</li><li>Confirm the board message is current, or turn it off.</li></ul><button type="button" class="btn btn-ghost btn-sm" onclick="openGuideStep('write')">Go to Write</button></li>
+      <li class="guide-card"><h3><span class="guide-num" aria-hidden="true">3</span>Review</h3><p>Fix what needs fixing</p><ul><li>Clear everything under <strong>Must fix before sending</strong>. <strong>Fix</strong> takes you to the right spot.</li><li>Check the links and add alt text to images.</li><li>Look at the phone and dark previews.</li></ul><button type="button" class="btn btn-ghost btn-sm" onclick="openGuideStep('review')">Go to Review</button></li>
+      <li class="guide-card"><h3><span class="guide-num" aria-hidden="true">4</span>Send</h3><p>Copy it to Brevo</p><ul><li>Copy the subject, inbox preview and HTML in order.</li><li>In Brevo, start a campaign and choose <strong>Design → Code your own</strong>.</li><li>Send yourself a test before sending to members.</li></ul><button type="button" class="btn btn-ghost btn-sm" onclick="openGuideStep('send')">Go to Send</button></li>
     </ol>
-    <div class="guide-shortcuts" role="group" aria-label="Guide shortcuts"><button class="btn btn-blue" onclick="closeInfoDialog();openPrepareIssue()">Auto-fill issue</button><button class="btn btn-ghost" onclick="openGuideSection('calendar')">Browse Calendar</button><button class="btn btn-ghost" onclick="openGuideSection('templates')">Choose a layout</button><button class="btn btn-ghost" onclick="closeInfoDialog();openReadinessChecklist()">Review this issue</button></div>
-    <div class="info-note"><strong>Keep your work:</strong> Use Setup → Saved &amp; layouts to save a named issue, or export a draft to share with another officer. Undo and Revision History recover major changes. A downloaded HTML file is a finished preview, not an editable draft. Dark simulation is approximate; use a Brevo test to check the actual email.</div>
-    <div class="modal-actions">
-      <button class="btn btn-red" id="info-close" onclick="closeInfoDialog()">Got It</button>
+    <h3 class="guide-faq-title">Common questions</h3>
+    <div class="guide-faq">
+      <details><summary>How do I plan the whole semester?</summary><p>Open <strong>Tools → Semester plan</strong>. It sets up a draft for every issue, and you finish each one as its date gets closer.</p></details>
+      <details><summary>How do I start the next issue?</summary><p>Open <strong>Tools → New issue…</strong>. Continue from this issue to keep your links and upcoming events, or start blank.</p></details>
+      <details><summary>How do seasonal themes work?</summary><p>When a theme fits the time of year, the builder offers it above the editor. You can also choose one under <strong>Setup → Design</strong>. A theme applies to one issue only.</p></details>
+      <details><summary>How do I save my work or share it with another officer?</summary><p>Your draft saves automatically in this browser. Use <strong>Setup → Saved &amp; layouts</strong> to save a named issue, or export a draft to send to another officer. A downloaded HTML file can’t be edited here later.</p></details>
+      <details><summary>How do I undo a mistake?</summary><p>Use the undo arrow at the top for the last major change. <strong>Setup → Saved &amp; layouts</strong> also keeps earlier versions.</p></details>
+      <details><summary>What does Select all do in Calendar?</summary><p>Select all selects the events shown, except ones you already imported. Date filters are under <strong>More filters &amp; tools</strong>.</p></details>
+      <details><summary>Will the email look exactly like the preview?</summary><p>The preview uses the real email, but mail apps differ, especially in dark mode. Send yourself a Brevo test to be sure.</p></details>
     </div>
+    <div class="modal-actions"><button type="button" class="btn btn-ghost" onclick="closeInfoDialog()">Close</button></div>
   </div>
 </div>
 

@@ -14,6 +14,13 @@
 .starter-notice[hidden] { display: none; }
 .starter-notice .btn { justify-self: start; }
 
+/* Seasonal theme suggestion */
+.season-prompt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 16px; }
+.season-prompt[hidden] { display: none; }
+.season-prompt img { width: 68px; height: 48px; flex: none; object-fit: cover; border: 1px solid var(--border); border-radius: 8px; }
+#season-prompt-text { flex: 1 1 170px; color: var(--ink); }
+.season-prompt-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+
 /* Announcement confirmation */
 .announce-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; padding: 10px 12px; border: 1px solid var(--warning-line); border-radius: 8px; background: var(--warning-bg); }
 .announce-confirm[hidden] { display: none; }
@@ -36,14 +43,25 @@
 #calendar-university-count { color: var(--ink-muted); }
 
 /* Phase 3 — step navigation */
+#editor .calendar-range > .field-row + .btn, #editor .calendar-range > .field-row + .btn + .btn { margin-top: 4px; }
+/* The four steps share one bar, so the current step reads as "you are here" and not as an action button. Setup sits beside it. */
 .step-nav { margin: 0 0 12px; }
-.step-nav ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 6px; }
-.step-btn { position: relative; width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--ink-muted); font: 600 13px/1.2 var(--font-ui); cursor: pointer; }
-.step-btn:hover { border-color: var(--border-strong); color: var(--ink); }
-.step-btn.active { border-color: var(--scarlet); color: var(--ink); box-shadow: inset 0 -3px 0 var(--scarlet); }
+.step-nav ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; }
+.step-nav li:not(.step-setup) { padding: 4px 2px; background: var(--surface-muted); }
+.step-nav li:first-child { padding-left: 4px; border-radius: 12px 0 0 12px; }
+.step-nav li:nth-child(4) { padding-right: 4px; border-radius: 0 12px 12px 0; }
+.step-nav .step-setup { margin-left: 8px; padding: 4px 0; }
+.step-btn { width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 8px; border: 0; border-radius: 9px; background: transparent; color: var(--ink-muted); font: 600 13px/1.2 var(--font-ui); cursor: pointer; }
+.step-btn:hover { background: color-mix(in srgb, var(--navigation-active) 10%, transparent); color: var(--ink); }
+.step-btn.active { background: var(--navigation-active); color: var(--navigation-active-ink); }
 .step-btn:focus-visible { outline: 3px solid var(--focus, #2563eb); outline-offset: 2px; }
-.step-num { width: 20px; height: 20px; flex: none; display: inline-grid; place-items: center; border-radius: 50%; background: var(--surface-muted); font-size: 11px; font-weight: 700; }
-.step-btn.active .step-num { background: var(--scarlet); color: #fff; }
+/* Sections inside the current step are quieter: plain text, with a soft fill on the one that is open. */
+#editor .tabs { gap: 3px; }
+#editor .tab-btn { border-color: transparent; background: transparent; color: var(--ink-muted); }
+#editor .tab-btn:hover { background: var(--surface-muted); color: var(--ink); }
+#editor .tab-btn.active { background: color-mix(in srgb, var(--navigation-line) 75%, transparent); color: var(--ink); }
+.step-num { width: 20px; height: 20px; flex: none; display: inline-grid; place-items: center; border-radius: 50%; background: var(--surface); font-size: 11px; font-weight: 700; }
+.step-btn.active .step-num { background: var(--navigation-active-ink); color: var(--navigation-active); }
 .step-status { min-width: 18px; padding: 1px 5px; border-radius: 999px; font-size: 11px; font-weight: 700; line-height: 16px; text-align: center; }
 .step-status:empty { display: none; }
 .step-status[data-state='ready'] { color: var(--success-ink, #1f6b3a); background: var(--success-bg, #e6f4ea); }
@@ -57,18 +75,15 @@
 /* Size the step bar to the sidebar, not the window: the sidebar can be dragged narrow on desktop. */
 #editor { container: editor / inline-size; }
 @container editor (max-width: 440px) {
-  .step-nav ol { gap: 4px; }
-  .step-btn { padding: 4px 2px; font-size: 12px; }
+  .step-btn { gap: 4px; padding: 4px 2px; font-size: 12px; }
   .step-num { display: none; }
-  .step-status { position: absolute; top: -7px; right: -5px; }
+  .step-status { min-width: 16px; padding: 0 4px; }
   .step-setup .step-btn { width: 40px; }
-  #editor .tab-btn { padding-left: 10px; padding-right: 10px; }
+  #editor .tab-btn { padding-left: 5px; padding-right: 5px; }
   .section-row-head { flex-wrap: wrap; }
   .section-row-controls { margin-left: auto; }
 }
-@media (max-width: 420px) {
-  .step-btn { flex-direction: column; gap: 2px; }
-}
+@container editor (max-width: 325px) { .step-btn { flex-direction: column; gap: 2px; } }
 
 /* Event cards: style controls tucked away */
 .event-style { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 8px; }
@@ -98,6 +113,9 @@
   .topbar-right .toolbar-label, #info-btn .guide-label, #editor-theme-text { display: block; font: 600 10px/1 var(--font-ui); }
   #tools-menu > summary, #export-menu > summary, #editor-theme-btn, #info-btn { flex-direction: column; gap: 3px; min-height: 48px; height: auto; }
   #info-btn { font-style: normal; font-family: var(--font-ui); border-radius: 10px; }
+  /* Columns match the button widths, so nothing overlaps down to 320px. */
+  #topbar { grid-template-columns: minmax(44px, 1fr) 88px 44px 52px 52px; }
+  .draft-history-controls { gap: 4px; }
   #tools-menu > summary, #export-menu > summary { width: 52px; }
   #tools-menu > summary svg + .toolbar-label, #tools-menu > summary .toolbar-label { order: 2; }
 }
@@ -196,3 +214,26 @@
 .email-theme-art img { display: block; width: auto; max-width: 60%; height: 60%; }
 .email-theme-name { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; padding: 9px 12px; }
 .email-theme-name small { font-size: 12px; font-weight: 500; color: var(--ink-muted); }
+
+/* Guide: the same four steps as the editor, then short answers. */
+#info-modal .guide-shortcuts { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 20px; }
+#info-modal .guide-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.guide-card { display: flex; flex-direction: column; align-items: flex-start; padding: 18px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-soft); }
+#info-modal .guide-card h3 { display: flex; align-items: center; gap: 10px; margin: 0; font: 700 18px/1.3 var(--font-ui); color: var(--ink); }
+.guide-num { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--navigation-active); color: var(--navigation-active-ink); font-size: 14px; }
+#info-modal .guide-card p { margin: 6px 0 10px; font: 600 14px/1.5 var(--font-ui); color: var(--ink-muted); }
+.guide-card ul { margin: 0 0 16px; padding-left: 20px; list-style: disc; display: grid; gap: 6px; font: 14px/1.55 var(--font-ui); color: var(--ink); }
+.guide-card .btn { margin-top: auto; }
+#info-modal .btn-ghost { background: var(--surface); border-color: var(--border-strong); color: var(--ink); }
+#info-modal .btn-ghost:hover { background: var(--surface-muted); }
+#info-modal .guide-faq-title { margin: 28px 0 10px; font: 700 18px/1.3 var(--font-ui); color: var(--ink); }
+.guide-faq { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.guide-faq details + details { border-top: 1px solid var(--border); }
+.guide-faq summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 10px 16px; font: 600 14px/1.45 var(--font-ui); color: var(--ink); cursor: pointer; list-style: none; }
+.guide-faq summary::-webkit-details-marker { display: none; }
+.guide-faq summary::after { content: ''; flex: none; width: 8px; height: 8px; margin-right: 4px; border: solid var(--ink-muted); border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+.guide-faq details[open] summary::after { transform: translateY(2px) rotate(225deg); }
+.guide-faq summary:hover { background: var(--surface-muted); }
+.guide-faq summary:focus-visible { outline: 3px solid var(--focus, #2563eb); outline-offset: -3px; }
+#info-modal .guide-faq p { margin: 0; padding: 0 16px 14px; font: 14px/1.6 var(--font-ui); color: var(--ink-muted); }
+@media (max-width: 700px) { #info-modal .guide-steps { grid-template-columns: 1fr; } }

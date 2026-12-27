@@ -6,15 +6,16 @@
   /* Ohio State colors stay the same all year: scarlet bars and buttons on white or navy. Only the artwork changes.
      NAVY also covers the retired dark appearances, whose own header colors would not match the artwork. */
   var LIGHT={},NAVY={bg:'#071426',headerBg:'#0f3460',featuredBg:'#0f3460',bodyBg:'#0d1f38',cardBg:'#162d52'};
+  // Dates may overlap: the first match wins, so Halloween comes before Fall. Summer has no theme.
   var LIST=[
     {id:'',name:'Standard',art:'',light:{},navy:{}},
     {id:'welcome',name:'Welcome back',art:'welcome',from:'08-10',through:'09-20',light:LIGHT,navy:NAVY},
     {id:'halloween',name:'Halloween',art:'halloween',from:'10-15',through:'10-31',light:LIGHT,navy:NAVY},
-    {id:'fall',name:'Fall',art:'fall',from:'11-01',through:'11-28',light:LIGHT,navy:NAVY},
+    {id:'fall',name:'Fall',art:'fall',from:'09-21',through:'11-28',light:LIGHT,navy:NAVY},
     {id:'winter',name:'Winter',art:'winter',from:'12-15',through:'02-14',light:LIGHT,navy:NAVY},
     {id:'eweek',name:'Engineers Week',art:'eweek',from:'02-15',through:'02-28',light:LIGHT,navy:NAVY},
     {id:'finals',name:'Finals week',art:'finals',from:'11-29',through:'12-14',also:['04-18','05-05'],light:LIGHT,navy:NAVY},
-    {id:'spring',name:'Spring',art:'spring',from:'03-15',through:'04-17',light:LIGHT,navy:NAVY}
+    {id:'spring',name:'Spring',art:'spring',from:'03-01',through:'04-17',light:LIGHT,navy:NAVY}
   ];
   function get(id){return LIST.find(function(theme){return theme.id===id;})||LIST[0];}
   // The theme that fits a send date, or '' when no season applies.

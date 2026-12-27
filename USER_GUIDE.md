@@ -19,7 +19,7 @@ Open **Setup → Organization** to confirm the dark and light logos, website, In
 ## 1. Plan
 
 - **Semester plan** sets up every issue for the semester. Choose the dates, then **Create all drafts**. Open a draft to edit it; changes save to the plan. Move, skip or combine issues under **Change date or skip**. If the calendar changes, choose **Review changes** on the affected issue. **Export plan** makes one file for the next officer.
-- **Setup → Design → Theme** adds seasonal artwork to one issue: two corners behind the logo and a small drawing above the footer. Scarlet, white and navy stay the same. Classic Outlook on Windows shows the plain header instead. The next issue starts with Standard again.
+- **Setup → Design → Theme** adds seasonal artwork to one issue: two corners behind the logo and a small drawing above the footer. Scarlet, white and navy stay the same. Classic Outlook on Windows shows the plain header instead. The next issue starts with Standard again. When a theme fits the planned send date (or today, if no upcoming date is set), a prompt above the editor offers it: choose **Use** to add it, or **Not this time** to hide the prompt for that issue. Nothing changes until you choose. The dates are Welcome back Aug 10–Sep 20, Fall Sep 21–Nov 28 (Halloween Oct 15–31), Finals week Nov 29–Dec 14 and Apr 18–May 5, Winter Dec 15–Feb 14, Engineers Week Feb 15–28 and Spring Mar 1–Apr 17. Summer has no theme.
 - **Calendar → Auto-fill issue** picks two weeks of ASME events (Ohio State dates stay unticked), a featured event, and suggests a subject and inbox preview. Nothing changes until you choose **Fill issue**.
 - To choose events yourself, search **Calendar**, tick events and choose **Import selected**.
 - **Subject & dates** holds the email subject, inbox preview (preheader) and issue dates. Aim for no more than 65 subject characters and 100 preview characters; the counters warn when either grows long.
@@ -125,7 +125,7 @@ Calendar opens with search and event selection. **Select all** selects only the 
 
 On phones, the preview uses the available width without a device selector. Use the moon next to Edit/Preview to simulate email dark mode. Desktop keeps the device toggle and dark-mode control on the right.
 
-The Guide is now a larger illustrated walkthrough. Its shortcuts open Calendar, starter layouts or readiness directly.
+The Guide follows the editor’s four steps: Plan, Write, Review and Send. Each has a button that opens it, and short answers to common questions are below.
 
 The top toolbar has Undo and Redo for the last major change (such as imports, sorting, removing content or opening another issue). These are recovery controls for major actions; text fields keep their normal editing undo. Redo clears when you make a new edit. Revision History retains older saved versions.
 
@@ -151,7 +151,7 @@ Open **Plan → Calendar → Auto-fill issue**. Choose the start/send date; the 
 
 ### Auto-fill and export polish
 
-The scarlet **Auto-fill issue** button is in Calendar and the Guide's **Start your issue** step. It opens a review; nothing is applied until you choose **Fill issue**.
+The scarlet **Auto-fill issue** button is in Calendar and at the top of the Guide. It opens a review; nothing is applied until you choose **Fill issue**.
 
 Readiness flags a displayed weekday that disagrees with a known date/year, and display dates that disagree with the saved calendar date. Review the wording rather than relying on automatic correction. Ambiguous dates without a reliable year are not guessed.
 

@@ -141,7 +141,6 @@ Then open `http://localhost:8000`.
 - `newsletter-planner.js` — semester plan rules: dates, coverage, drafts, calendar changes and the plan file
 - `newsletter-semester.js` — the semester plan dialog and its links to the editor and saved issues
 - `newsletter-library.js` — named local issue storage
-- `assets/guide-workflow.svg` — original workflow illustration for the in-app guide
 - `assets/hub-theme.css` — latest shared ASME editor theme, with bundled fonts under `assets/fonts/`
 - The builder interface uses locally hosted Inter to match the ASME Officer Hub; its open font license is in `assets/fonts/INTER-OFL.txt`. DM Serif Display remains the heading font.
 - `newsletter-workflows.js` — issue planning, next-issue preparation, copy freshness, event digest and image-link guidance

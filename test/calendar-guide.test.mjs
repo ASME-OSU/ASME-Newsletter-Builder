@@ -35,7 +35,13 @@ test('guide shortcuts open the relevant editor and phone dark toggle stays in sy
  const w=await setup(),d=w.document;try{
   w.flushDraftSave();const state=JSON.stringify(w.collectState());
   w.openInfoDialog();await new Promise(r=>setTimeout(r,5));
-  assert.ok(d.querySelector('#info-modal img[src*="guide-workflow.svg"]'));
+  const cards=[...d.querySelectorAll('#info-modal .guide-card')],names=[...d.querySelectorAll('.step-btn .step-name')].map(n=>n.textContent).slice(0,4);
+  assert.deepEqual(cards.map(c=>c.querySelector('h3').lastChild.textContent),names,'the guide follows the editor steps');
+  for(const [i,step] of ['plan','write','review','send'].entries()){
+   w.openInfoDialog();cards[i].querySelector('button').click();
+   assert.equal(d.getElementById('info-modal').classList.contains('open'),false);assert.equal(d.querySelector('.step-btn.active').dataset.step,step);
+  }
+  w.openInfoDialog();
   Array.from(d.querySelectorAll('#info-modal .guide-shortcuts button')).find(b=>b.textContent.includes('Browse Calendar')).click();
   assert.equal(d.getElementById('info-modal').classList.contains('open'),false);assert.equal(d.getElementById('tab-calendar').classList.contains('active'),true);assert.equal(d.activeElement.id,'calendar-search');
   d.getElementById('preview-dark-mobile').click();assert.equal(d.getElementById('preview-dark-btn').getAttribute('aria-pressed'),'true');

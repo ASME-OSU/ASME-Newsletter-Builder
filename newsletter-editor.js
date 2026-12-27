@@ -93,6 +93,7 @@ window.onload=function(){
   setFields(NewsletterStarters.firstRun().fields);
   applyOrganizationDefaults(getOrganizationDefaults());
   try{setEditorTheme(localStorage.getItem("asme_nl_editor_theme"));}catch(error){setEditorTheme("light");}
+  try{seasonSkipped=localStorage.getItem(SEASON_SKIP_KEY)||"";}catch(error){}
   try{autoSortEvents=localStorage.getItem("asme_nl_auto_sort")!=="false";}catch(error){}
   syncAutoSortButton();
   buildThemeChips();
@@ -134,6 +135,10 @@ function openGuideSection(name){
   var panel=document.getElementById("tab-"+name);panel.scrollIntoView({block:"start"});
   var target=name==='calendar'?document.getElementById('calendar-search'):panel.querySelector('input,button');if(target)target.focus();
 }
+function openGuideStep(step){
+  closeInfoDialog();switchStep(step);
+  if(compactWorkspace.matches){var button=document.querySelector(".step-btn.active");if(button)button.focus();}
+}
 function closeInfoDialog(){
   document.getElementById("info-modal").classList.remove("open");
   if(lastFocusedBeforeModal&&lastFocusedBeforeModal.focus)lastFocusedBeforeModal.focus();
@@ -158,19 +163,51 @@ function buildThemeChips(){
 }
 function buildEmailThemes(){
   var row=document.getElementById("email-theme-row");if(!row)return;
-  var selected=g("s-email-theme"),suggested=NewsletterThemes.suggest(g("s-send-date"));
+  var selected=g("s-email-theme"),season=seasonSuggestion(),suggested=season.id;
   // Rebuild only when something shown here changed, so typing elsewhere never moves focus.
-  var key=[selected,activeTheme,suggested,getActiveLogoUrl()].join("|");if(row.dataset.key===key)return;row.dataset.key=key;
+  var key=[selected,activeTheme,suggested,season.planned,getActiveLogoUrl()].join("|");if(row.dataset.key===key)return;row.dataset.key=key;
   row.innerHTML=NewsletterThemes.LIST.map(function(theme){
     var on=theme.id===selected,art=['top','bottom'].map(function(piece){return NewsletterThemes.artUrl(theme.id,activeTheme,piece,true);}),fits=theme.id&&theme.id===suggested;
-    return '<button type="button" class="email-theme '+(on?'selected':'')+'" aria-pressed="'+on+'" data-email-theme="'+theme.id+'"><span class="email-theme-art" style="background:'+(art[0]?'url(\''+art[0]+'\') right top / 42% auto no-repeat,url(\''+art[1]+'\') left bottom / 42% auto no-repeat,':'')+NewsletterThemes.colors(THEMES[activeTheme],activeTheme,theme.id).headerBg+';"><img src="'+escHtml(NewsletterThemes.logo(getActiveLogoUrl(),true).url)+'" alt="">'+'</span><span class="email-theme-name">'+theme.name+(fits?'<small>Fits your send date</small>':'')+'</span></button>';
+    return '<button type="button" class="email-theme '+(on?'selected':'')+'" aria-pressed="'+on+'" data-email-theme="'+theme.id+'"><span class="email-theme-art" style="background:'+(art[0]?'url(\''+art[0]+'\') right top / 42% auto no-repeat,url(\''+art[1]+'\') left bottom / 42% auto no-repeat,':'')+NewsletterThemes.colors(THEMES[activeTheme],activeTheme,theme.id).headerBg+';"><img src="'+escHtml(NewsletterThemes.logo(getActiveLogoUrl(),true).url)+'" alt="">'+'</span><span class="email-theme-name">'+theme.name+(fits?'<small>'+(season.planned?'Fits your send date':'Fits this time of year')+'</small>':'')+'</span></button>';
   }).join("");
 }
 function setEmailTheme(id){
+  if(!id)skipSeason();
   document.getElementById("s-email-theme").value=id;buildEmailThemes();render();
   var button=document.querySelector('[data-email-theme="'+id+'"]');if(button)button.focus();
 }
 document.addEventListener("click",function(event){var button=event.target.closest("[data-email-theme]");if(button)setEmailTheme(button.dataset.emailTheme);});
+/* ── SEASONAL PROMPT ── Offers the theme for the planned send date, or for today when that date is missing or past.
+   It never changes the email by itself. "Not this time", or choosing Standard, is remembered for this issue only. */
+var SEASON_SKIP_KEY="asme_nl_season_skip",seasonSkipped="";
+function seasonSuggestion(){
+  var today=NewsletterWorkflows.chapterToday(),send=Core.normalizeDateISO(g("s-send-date")),planned=send>=today;
+  return {id:NewsletterThemes.suggest(planned?send:today),planned:planned,date:planned?send:today};
+}
+function seasonKey(season){return season.id+"|"+(currentIssueKey()||season.date.slice(0,7));}
+function skipSeason(){
+  var season=seasonSuggestion();if(!season.id)return;
+  seasonSkipped=seasonKey(season);try{localStorage.setItem(SEASON_SKIP_KEY,seasonSkipped);}catch(error){}
+}
+function syncSeasonPrompt(){
+  var box=document.getElementById("season-prompt"),season=seasonSuggestion(),starter=document.getElementById("starter-notice");
+  // Auto-fill starts a new issue, so wait until the sample issue is gone.
+  var waiting=!starter.hidden&&starter.dataset.action==="autofill";
+  box.hidden=!season.id||!!g("s-email-theme")||waiting||seasonSkipped===seasonKey(season);if(box.hidden)return;
+  var theme=NewsletterThemes.get(season.id),art=document.getElementById("season-prompt-art"),src=NewsletterThemes.artUrl(theme.id,activeTheme,"end",true);
+  if(art.getAttribute("src")!==src)art.src=src;
+  art.style.background=NewsletterThemes.colors(THEMES[activeTheme],activeTheme,theme.id).bodyBg;
+  var when=season.planned?"an issue going out "+new Date(season.date+"T12:00:00Z").toLocaleDateString("en-US",{month:"long",day:"numeric",timeZone:"UTC"}):"this time of year";
+  var text=theme.name+" artwork fits "+when+".",label=document.getElementById("season-prompt-text");if(label.textContent!==text)label.textContent=text;
+  document.getElementById("season-prompt-use").textContent="Use "+theme.name;
+}
+function answerSeasonPrompt(use){
+  var id=seasonSuggestion().id;
+  if(use&&id)mutateDraft("Before adding "+NewsletterThemes.get(id).name+" artwork",function(){document.getElementById("s-email-theme").value=id;});
+  else skipSeason();
+  buildEmailThemes();syncSeasonPrompt();
+  var step=document.querySelector(".step-btn.active");if(step)step.focus();
+}
 function setTheme(k){if(k!=="light"&&k!=="navy")return;activeTheme=k;buildThemeChips();render();}
 
 var workspaceView="edit",workspaceScroll={edit:0,preview:0};
@@ -988,7 +1025,7 @@ function readinessScore(issues){
 function renderReadiness(){
   var issues=getReadinessChecks(),score=readinessScore(issues),open=issues.filter(function(item){return!item.ok;}),blocking=NewsletterReadiness.blockers(issues);
   open=blocking.concat(open.filter(function(item){return item.severity!=="blocker";}));
-  syncStarterNotice(issues);
+  syncStarterNotice(issues);syncSeasonPrompt();
   var scoreEl=document.getElementById("readiness-score"),fill=document.getElementById("readiness-fill"),summary=document.getElementById("readiness-summary");
   if(scoreEl)scoreEl.textContent=score+"%";
   document.getElementById("mobile-readiness-count").textContent=open.length?open.length+" to review":"Ready";

@@ -286,24 +286,14 @@ body { font: 14px/1.5 var(--font-ui); }
 #editor .calendar-options .calendar-range { border:0;margin:0;padding:10px 0 12px; }
 #editor .calendar-options .calendar-range .field { margin-bottom:0; }
 .mobile-preview-dark { display:none; }
-/* The guide is an illustrated reference, with room to read and useful shortcuts. */
+/* Guide dialog; its steps and questions are styled in v2.css. */
 #info-modal { padding:20px; }
-#info-modal .modal { width:min(1040px,100%);max-width:1040px;max-height:calc(100dvh - 40px);padding:32px; }
+#info-modal .modal { width:min(920px,100%);max-width:920px;max-height:calc(100dvh - 40px);padding:32px; }
 #info-modal h2 { display:flex;align-items:center;gap:12px;font-size:30px;line-height:1.2; }
 #info-modal .modal-sub { font:14px/1.6 var(--font-ui);margin-bottom:20px; }
-.guide-overview { margin:0 0 24px; }
-.guide-overview img { display:block;width:100%;height:auto; }
-#info-modal .info-steps { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;list-style:none;padding:0;counter-reset:guide; }
-#info-modal .info-steps li { display:flex;align-items:flex-start;gap:12px;padding:16px;background:var(--surface-soft);border:1px solid var(--border);border-radius:12px; }
-.guide-step-icon { display:grid;place-items:center;flex:0 0 36px;width:36px;height:40px;color:var(--metadata-ink);background:var(--surface);border:1px solid var(--border);border-radius:9px; }
-#info-modal .info-steps h3 { font:700 16px/1.4 var(--font-ui);margin:0 0 8px; }
-#info-modal .info-steps p { font:14px/1.6 var(--font-ui);margin:0;color:var(--ink-muted); }
-#info-modal .guide-shortcuts { display:flex;gap:10px;flex-wrap:wrap;margin:24px 0 16px; }
-#info-modal .info-note { border:1px solid var(--border);font:13px/1.7 var(--font-ui);border-radius:10px; }
 @media (max-width:700px) {
   #info-modal { padding:10px; }
   #info-modal .modal { padding:22px;max-height:calc(100dvh - 20px); }
-  #info-modal .info-steps { grid-template-columns:1fr; }
   #info-modal h2 { font-size:26px; }
   #info-modal .guide-shortcuts .btn { flex:1 1 100%; }
 }
