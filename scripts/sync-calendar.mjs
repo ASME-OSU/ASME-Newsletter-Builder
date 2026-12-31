@@ -50,7 +50,8 @@ function serializeInstance(instance, base) {
     end: allDay ? eventDateIso(instance.end, true) : iso(instance.end),
     allDay,
     location: text(event.location),
-    description: text(event.description === undefined ? base.description : event.description),
+    // Google omits DESCRIPTION when a recurring override has a blank description.
+    description: text(event.description),
     url: publicEventUrl(event),
     updated: iso(event.lastmodified || event.dtstamp)
   };
