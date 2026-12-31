@@ -55,14 +55,14 @@ test('production generator uses official public iCal, expands next Fall/Spring w
   assert.ok(unchanged.written.checkedAt > unchanged.written.generatedAt, 'unchanged events still record the actual successful Google check');
 });
 
-test('recurring descriptions survive expansion and moved overrides retain original occurrence identity', async () => {
+test('recurring occurrences keep their own descriptions and moved overrides retain original occurrence identity', async () => {
   const result = await generate(`BEGIN:VCALENDAR
 VERSION:2.0
 BEGIN:VEVENT
 UID:series-fixture
 DTSTART:20270915T220000Z
 DTEND:20270915T230000Z
-RRULE:FREQ=WEEKLY;COUNT=3
+RRULE:FREQ=WEEKLY;COUNT=5
 SUMMARY:Series fixture
 DESCRIPTION:Bring your laptop and review the agenda.
 END:VEVENT
@@ -74,8 +74,23 @@ DTEND:20270923T230000Z
 SUMMARY:Moved meeting
 DESCRIPTION:Updated occurrence agenda.
 END:VEVENT
+BEGIN:VEVENT
+UID:series-fixture
+RECURRENCE-ID:20270929T220000Z
+DTSTART:20270929T220000Z
+DTEND:20270929T230000Z
+SUMMARY:Hot chocolate event
+END:VEVENT
+BEGIN:VEVENT
+UID:series-fixture
+RECURRENCE-ID:20271006T220000Z
+DTSTART:20271006T220000Z
+DTEND:20271006T230000Z
+SUMMARY:Poker night
+DESCRIPTION:
+END:VEVENT
 END:VCALENDAR`, { events: [] });
-  assert.equal(result.written.events.length, 3);
+  assert.equal(result.written.events.length, 5);
   const ordinary = result.written.events.find(event => event.start === '2027-09-15T22:00:00.000Z');
   assert.equal(ordinary.description, 'Bring your laptop and review the agenda.');
   assert.equal(ordinary.recurring, true);
@@ -83,4 +98,8 @@ END:VCALENDAR`, { events: [] });
   assert.equal(moved.id, 'series-fixture::2027-09-22T22:00:00.000Z');
   assert.equal(moved.recurrenceId, '2027-09-22T22:00:00.000Z');
   assert.equal(moved.description, 'Updated occurrence agenda.');
+  const missingDescription = result.written.events.find(event => event.title === 'Hot chocolate event');
+  assert.equal(missingDescription.description, '');
+  const emptyDescription = result.written.events.find(event => event.title === 'Poker night');
+  assert.equal(emptyDescription.description, '');
 });
